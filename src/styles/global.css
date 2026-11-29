@@ -1,0 +1,329 @@
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.4s var(--ease);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Viewport + 16:9 canvas ---------- */
+
+.viewport {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.viewport.hide-cursor {
+  cursor: none;
+}
+
+.canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: 0 0;
+  overflow: hidden;
+  background: var(--bg);
+  isolation: isolate;
+}
+
+.canvas-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--rule-faint) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--rule-faint) 1px, transparent 1px);
+  background-size: 96px 96px;
+  background-position: 0 0;
+  mask-image: radial-gradient(ellipse 85% 80% at 50% 45%, #000 40%, transparent 100%);
+}
+
+.actor {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.layer > * {
+  pointer-events: auto;
+}
+
+.abs {
+  position: absolute;
+}
+
+/* ---------- Shared visual primitives ---------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.label.green {
+  color: var(--green);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.chip.green {
+  border-color: transparent;
+  background: var(--green-dim);
+  color: var(--green-3);
+}
+
+.chip.red {
+  border-color: transparent;
+  background: var(--red-dim);
+  color: var(--red);
+}
+
+.chip.amber {
+  border-color: transparent;
+  background: var(--amber-dim);
+  color: var(--amber);
+}
+
+.chip.blue {
+  border-color: transparent;
+  background: var(--blue-dim);
+  color: var(--blue);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.rule-green {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--green);
+}
+
+/* ---------- Presenter chrome (outside the canvas) ---------- */
+
+.controls {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-2) 86%, transparent);
+  border: 1px solid var(--rule);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 20px 50px -20px #000a;
+  z-index: 50;
+  font-family: var(--font-mono);
+  user-select: none;
+}
+
+.ctl {
+  height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  transition: background 0.2s, color 0.2s;
+}
+
+.ctl:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.ctl:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.ctl.primary {
+  background: var(--green);
+  color: var(--on-green);
+  font-weight: 600;
+}
+
+.ctl.primary:hover {
+  background: var(--green-2);
+  color: var(--on-green);
+}
+
+.ctl:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.ctl-status {
+  padding: 0 14px;
+  color: var(--ink-2);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  min-width: 210px;
+  text-align: center;
+}
+
+.ctl-status b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ctl-sep {
+  width: 1px;
+  height: 24px;
+  background: var(--rule);
+  margin: 0 4px;
+}
+
+.progress {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  display: flex;
+  gap: 3px;
+  z-index: 40;
+  padding: 0 3px;
+}
+
+.progress > div {
+  flex: 1;
+  background: var(--rule-soft);
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+
+.progress > div > span {
+  position: absolute;
+  inset: 0;
+  background: var(--green);
+  transform-origin: left;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  overflow: auto;
+}
+
+.blackout {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 70;
+}
+
+.toast {
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: var(--surface-2);
+  color: var(--ink);
+  min-width: 28px;
+  display: inline-block;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-bg {
+    mask-image: none;
+  }
+}

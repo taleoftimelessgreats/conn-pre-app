@@ -1,0 +1,32 @@
+{
+  "name": "connectoi-presentation-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Presenter-controlled motion-graphics story modules for Connectoi college demos.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^5.1.1",
+    "@fontsource-variable/jetbrains-mono": "^5.1.1",
+    "framer-motion": "^11.15.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "overrides": {
+    "csstype": "3.1.3"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "csstype": "^3.1.3",
+    "typescript": "~5.6.3",
+    "vite": "^6.0.3",
+    "vite-plugin-singlefile": "^2.1.0"
+  }
+}

@@ -1,0 +1,120 @@
+/*
+ * Connectoi palette, lifted from connectoi.in (:root tokens in its stylesheet).
+ *   black #000 · white #fff · green #0dcf76 · grey #737373 / #a3a3a3 / #b8b8b8
+ *   rule #ffffff24 · rule-soft #ffffff12 · green-dim #0dcf7629
+ *   light sections: #f5f7f4 · #e7eee8 · #d3dcd4 · #242b26 · #1d2420 · #5d6961
+ *   supporting greens: #49e69e · #b9ffd9 · #0b8f52 · supporting blue: #8ab4cc
+ *   type: Figtree (display) + JetBrains Mono (labels, data)
+ *   ease: cubic-bezier(.16,1,.3,1)
+ *
+ * Amber and red are the only additions: the story needs a "warning" and a
+ * "loss" state (overcharged fare, missed interview) the brand doesn't define.
+ * Every component reads colors from these tokens, so the light theme (press T)
+ * restyles everything for washed-out classroom projectors.
+ */
+:root,
+:root[data-theme='dark'] {
+  --bg: #000000;
+  --bg-2: #0b0b0b;
+  --surface: #0f1110;
+  --surface-2: #161917;
+  --surface-3: #202421;
+  --ink: #ffffff;
+  --ink-2: #b8b8b8;
+  --ink-3: #8a8a8a;
+  --rule: #ffffff24;
+  --rule-soft: #ffffff12;
+  --rule-faint: #ffffff08;
+
+  --green: #0dcf76;
+  --green-2: #49e69e;
+  --green-3: #b9ffd9;
+  --green-deep: #0b8f52;
+  --green-dim: #0dcf7629;
+  --green-ghost: #0dcf7614;
+  --on-green: #000000;
+
+  --blue: #8ab4cc;
+  --blue-dim: #8ab4cc29;
+  --amber: #f2b544;
+  --amber-dim: #f2b5442e;
+  --red: #ff6b5e;
+  --red-dim: #ff6b5e2e;
+
+  --syn-kw: #0dcf76;
+  --syn-str: #8ab4cc;
+  --syn-num: #f2b544;
+  --syn-id: #ffffff;
+  --syn-punct: #8a8a8a;
+
+  --map-land: #0c0f0d;
+  --map-road: #ffffff14;
+  --map-road-core: #ffffff0d;
+  --map-water: #8ab4cc24;
+  --map-park: #0dcf7614;
+
+  --shadow: 0 30px 80px -20px #000000cc, 0 0 0 1px var(--rule-soft);
+  --phone-body: #1b1e1c;
+  --phone-edge: #2c312e;
+  --screen: #050605;
+  --screen-2: #101311;
+  --screen-3: #181c19;
+
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #f5f7f4;
+  --bg-2: #eef2ed;
+  --surface: #ffffff;
+  --surface-2: #eef3ef;
+  --surface-3: #e2e9e3;
+  --ink: #1d2420;
+  --ink-2: #3b4640;
+  --ink-3: #5d6961;
+  --rule: #1d242030;
+  --rule-soft: #1d242017;
+  --rule-faint: #1d24200a;
+
+  --green: #0b8f52;
+  --green-2: #0a7a46;
+  --green-3: #0b8f52;
+  --green-deep: #08683b;
+  --green-dim: #0dcf7633;
+  --green-ghost: #0dcf761a;
+  --on-green: #ffffff;
+
+  --blue: #2f6f91;
+  --blue-dim: #2f6f9124;
+  --amber: #a86a12;
+  --amber-dim: #f2b54440;
+  --red: #c93a2b;
+  --red-dim: #ff6b5e33;
+
+  --syn-kw: #0b8f52;
+  --syn-str: #2f6f91;
+  --syn-num: #a86a12;
+  --syn-id: #1d2420;
+  --syn-punct: #5d6961;
+
+  --map-land: #eef3ef;
+  --map-road: #1d24201f;
+  --map-road-core: #ffffffcc;
+  --map-water: #2f6f9124;
+  --map-park: #0dcf7624;
+
+  --shadow: 0 30px 70px -30px #1d242055, 0 0 0 1px var(--rule-soft);
+  --phone-body: #1d2420;
+  --phone-edge: #343d38;
+  --screen: #ffffff;
+  --screen-2: #f1f5f2;
+  --screen-3: #e3eae5;
+
+  color-scheme: light;
+}
+
+:root {
+  --font-display: 'Figtree Variable', 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
