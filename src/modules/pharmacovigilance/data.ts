@@ -1,8 +1,8 @@
 /**
  * Story data for the Pharmacovigilance module. People, the clinic and the company
  * are fictional. Case IDs and the report are illustrative, shaped like a real
- * spontaneous ICSR. MedDRA terms are real (PT Rash 10037844, PT Pyrexia 10037660,
- * SOC Skin and subcutaneous tissue disorders 10040785).
+ * spontaneous ICSR. The MedDRA codes in the Vigil demo are real (PT Rash 10037844,
+ * PT Pyrexia 10037660).
  *
  * Market, salary and hike figures are INDICATIVE ranges for India gathered from
  * public estimates in late 2026 (see the notes on each). Re-check them before a
@@ -12,8 +12,8 @@
 export const PATIENT = { name: 'Ravi Teja', initials: 'R.T.', age: 28, sex: 'Male', job: 'Accountant', area: 'Kukatpally, Hyderabad' };
 export const DOCTOR = { name: 'Dr. Meena Rao', role: 'General Physician', clinic: 'City Care Clinic' };
 export const DSA = { name: 'Priya', role: 'Drug Safety Associate' };
-export const OFFICER = { name: 'SI Prakash', role: 'Sub-Inspector' };
-export const MAH = { name: 'Pharma Co.', long: 'Marketing Authorization Holder' };
+export const OFFICER = { name: 'Inspector Prakash', role: 'investigating officer' };
+export const MAH = { name: 'Pharma Company', long: 'Marketing Authorization Holder' };
 
 export const TEMP_F = 102.4;
 
@@ -52,15 +52,6 @@ export const MIN_CRITERIA = [
   { k: 'Identifiable reporter', v: `${DOCTOR.name} · physician` },
   { k: 'Suspect drug', v: RX.drug },
   { k: 'Adverse event', v: 'Rash' },
-];
-
-/** MedDRA hierarchy for the reported term, top (SOC) to bottom (LLT). */
-export const MEDDRA = [
-  { level: 'SOC', term: 'Skin and subcutaneous tissue disorders', code: '10040785' },
-  { level: 'HLGT', term: 'Epidermal and dermal conditions' },
-  { level: 'HLT', term: 'Rashes, eruptions and exanthems NEC' },
-  { level: 'PT', term: 'Rash', code: '10037844' },
-  { level: 'LLT', term: 'Rash', code: '10037844' },
 ];
 
 export const SERIOUSNESS = ['Death', 'Life-threatening', 'Hospitalisation', 'Disability', 'Birth defect', 'Medically important'];

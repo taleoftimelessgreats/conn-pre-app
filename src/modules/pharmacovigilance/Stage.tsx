@@ -62,12 +62,61 @@ function PvFigure({ id, f, look }: { id: string; f?: Figure; look: Look }) {
                   default: { duration: 0.8, ease: EASE },
                   opacity: { duration: 0.6 },
                 }
-              : { duration: f.dur ?? 1.1, delay: f.delay ?? 0, ease: EASE, opacity: { duration: 0.6 } }
+              : { duration: f.dur ?? 1.1, delay: f.delay ?? 0, ease: f.ease ?? EASE, opacity: { duration: 0.6 } }
           }
         >
           {/* 95.4% = the soles of the shoes in the 200x480 drawing */}
           <div style={{ position: 'absolute', left: 0, top: 0, transform: 'translate(-50%, -95.4%)' }}>
             <Person f={f} look={look} />
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/** Round profile photo with a green ring and a name tag, LinkedIn style. */
+function ProfileAvatar() {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+      <div
+        style={{
+          position: 'relative',
+          width: 160,
+          height: 160,
+          borderRadius: '50%',
+          overflow: 'hidden',
+          border: '7px solid var(--green)',
+          background: 'var(--green-dim)',
+          boxShadow: '0 0 0 6px var(--bg), var(--shadow)',
+        }}
+      >
+        <div style={{ position: 'absolute', left: '50%', top: 16, transform: 'translateX(-50%)' }}>
+          <Character look={DSA_LOOK} height={330} mood="happy" />
+        </div>
+      </div>
+      <span className="chip" style={{ background: 'var(--surface)', color: 'var(--ink)', fontWeight: 700, fontSize: 20 }}>
+        Priya
+      </span>
+    </div>
+  );
+}
+
+/** A profile avatar that moves through the world, centred on its (x, y). */
+function PvAvatar({ f }: { f?: Figure }) {
+  return (
+    <AnimatePresence>
+      {f && (
+        <motion.div
+          key="avatar"
+          className="actor"
+          initial={{ x: f.from?.x ?? f.x, y: f.from?.y ?? f.y, opacity: 0 }}
+          animate={{ x: f.x, y: f.y, opacity: f.opacity ?? 1 }}
+          exit={{ opacity: 0, transition: { duration: 0.5 } }}
+          transition={{ duration: f.dur ?? 1.1, delay: f.delay ?? 0, ease: f.ease ?? EASE, opacity: { duration: 0.6 } }}
+        >
+          <div style={{ position: 'absolute', left: 0, top: 0, transform: 'translate(-50%, -50%)' }}>
+            <ProfileAvatar />
           </div>
         </motion.div>
       )}
@@ -94,7 +143,7 @@ export function PvStage({ scene, sceneIndex, beat, runId }: StageProps<Cast>) {
         <PvFigure id="doctor" f={cast.doctor} look={DOCTOR_LOOK} />
         <PvFigure id="dsa" f={cast.dsa} look={DSA_LOOK} />
         <PvFigure id="ravi" f={cast.ravi} look={RAVI} />
-        <PvFigure id="climber" f={cast.climber} look={DSA_LOOK} />
+        <PvAvatar f={cast.climber} />
         <PvFigure id="labDsa" f={cast.labDsa} look={DSA_LOOK} />
         <Foreground />
         <AnimatePresence>

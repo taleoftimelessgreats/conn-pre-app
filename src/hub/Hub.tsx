@@ -1,7 +1,8 @@
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { Canvas } from '../engine/Canvas';
 import { toggleFullscreen, useTheme } from '../engine/theme';
+import { ChangePasswordOverlay, signOut, typingIn, useAccount } from '../engine/account';
 import { Wordmark } from '../components/Wordmark';
 import type { Domain } from '../modules/registry';
 
@@ -15,6 +16,8 @@ const CARD = { x: 96, y: 470, w: 414, h: 450, gap: 24 };
 export function Hub({ domains, onOpen }: { domains: Domain[]; onOpen: (id: string) => void }) {
   const { toggle } = useTheme();
   const [sel, setSel] = useState(0);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const account = useAccount();
   const leaving = useRef(false);
 
   const open = (i: number) => {
@@ -25,7 +28,7 @@ export function Hub({ domains, onOpen }: { domains: Domain[]; onOpen: (id: strin
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (leaving.current || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (leaving.current || accountOpen || typingIn(e) || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key;
       if (k === 'ArrowRight' || k === 'ArrowDown') setSel((s) => Math.min(domains.length - 1, s + 1));
       else if (k === 'ArrowLeft' || k === 'ArrowUp') setSel((s) => Math.max(0, s - 1));
@@ -39,7 +42,7 @@ export function Hub({ domains, onOpen }: { domains: Domain[]; onOpen: (id: strin
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [domains, sel, toggle]);
+  }, [domains, sel, toggle, accountOpen]);
 
   return (
     <div className="viewport">
@@ -89,6 +92,17 @@ export function Hub({ domains, onOpen }: { domains: Domain[]; onOpen: (id: strin
           </span>
         </motion.div>
       </Canvas>
+      {account && (
+        <div className="hub-account">
+          <button className="ctl" onClick={() => setAccountOpen(true)}>
+            Change password
+          </button>
+          <button className="ctl" onClick={signOut}>
+            Sign out
+          </button>
+        </div>
+      )}
+      <AnimatePresence>{accountOpen && <ChangePasswordOverlay key="account" onClose={() => setAccountOpen(false)} />}</AnimatePresence>
     </div>
   );
 }
@@ -99,7 +113,6 @@ function DomainCard({ d, i, selected, onHover, onOpen }: { d: Domain; i: number;
   return (
     <motion.button
       className="abs"
-      onMouseEnter={onHover}
       onFocus={onHover}
       onClick={onOpen}
       aria-label={`${d.title}${ready ? '' : ' (coming soon)'}`}

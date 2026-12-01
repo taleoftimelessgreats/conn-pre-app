@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ReactNode } from 'react';
-import { useTyped } from '../engine/clock';
+import { useAt } from '../engine/clock';
 import { CheckIcon } from './icons';
 import { Swap } from './Swap';
 
@@ -36,40 +36,16 @@ const COLOR: Record<Tok['t'], string> = {
   ws: 'inherit',
 };
 
-/** Syntax-highlighted SQL, truncated to the first `visible` characters. */
-export function SqlCode({ sql, visible, caret, fontSize }: { sql: string; visible?: number; caret?: boolean; fontSize: number }) {
-  const toks = tokenize(sql);
-  let left = visible ?? sql.length;
-  const nodes: ReactNode[] = [];
-  for (let i = 0; i < toks.length && left > 0; i++) {
-    const tk = toks[i];
-    const s = tk.s.slice(0, left);
-    left -= s.length;
-    nodes.push(
-      <span key={i} style={{ color: COLOR[tk.t], fontWeight: tk.t === 'kw' ? 700 : 450 }}>
-        {s}
-      </span>,
-    );
-  }
+/** Syntax-highlighted SQL. */
+export function SqlCode({ sql, fontSize }: { sql: string; fontSize: number }) {
+  const nodes: ReactNode[] = tokenize(sql).map((tk, i) => (
+    <span key={i} style={{ color: COLOR[tk.t], fontWeight: tk.t === 'kw' ? 700 : 450 }}>
+      {tk.s}
+    </span>
+  ));
   return (
-    <pre
-      className="mono"
-      style={{ margin: 0, fontSize, lineHeight: 1.62, whiteSpace: 'pre', color: 'var(--syn-id)', tabSize: 2 }}
-    >
+    <pre className="mono" style={{ margin: 0, fontSize, lineHeight: 1.62, whiteSpace: 'pre', color: 'var(--syn-id)', tabSize: 2 }}>
       {nodes}
-      {caret && (
-        <span
-          style={{
-            display: 'inline-block',
-            width: '0.6em',
-            height: '1.15em',
-            verticalAlign: '-0.2em',
-            background: 'var(--green)',
-            marginLeft: 1,
-            animation: 'sql-caret 1s steps(1) infinite',
-          }}
-        />
-      )}
     </pre>
   );
 }
@@ -77,21 +53,20 @@ export function SqlCode({ sql, visible, caret, fontSize }: { sql: string; visibl
 export interface SqlPanelProps {
   sql: string;
   op: string;
-  /** seconds into the beat when typing begins; undefined = show instantly */
+  /** seconds into the beat when the statement appears; undefined = from the start */
   startAt?: number;
-  cps?: number;
   fontSize?: number;
   width: number;
   result?: string;
   title?: string;
 }
 
-export function SqlPanel({ sql, op, startAt, cps = 85, fontSize = 23, width, result = 'Query OK · 1 row affected', title = 'rideease_db' }: SqlPanelProps) {
-  const typed = useTyped(sql, startAt ?? -100, startAt === undefined ? 1e6 : cps);
-  const done = typed.done;
+export function SqlPanel({ sql, op, startAt, fontSize = 23, width, result = 'Query OK · 1 row affected', title = 'rideease_db' }: SqlPanelProps) {
+  // no typewriter: the whole statement lands at once, the result line just after it
+  const shown = useAt(startAt ?? 0);
+  const done = useAt((startAt ?? -1) + 0.5);
   return (
     <div className="card" style={{ width, overflow: 'hidden', borderRadius: 20 }}>
-      <style>{'@keyframes sql-caret { 50% { opacity: 0 } }'}</style>
       <div
         style={{
           height: 52,
@@ -119,7 +94,9 @@ export function SqlPanel({ sql, op, startAt, cps = 85, fontSize = 23, width, res
         </Swap>
       </div>
       <div style={{ padding: '20px 28px 18px' }}>
-        <SqlCode sql={sql} visible={typed.value.length} caret={!done && typed.active} fontSize={fontSize} />
+        <motion.div initial={false} animate={{ opacity: shown ? 1 : 0, y: shown ? 0 : 8 }} transition={{ duration: 0.35, ease: EASE }}>
+          <SqlCode sql={sql} fontSize={fontSize} />
+        </motion.div>
         <AnimatePresence>
           {done && result && (
             <motion.div

@@ -1,16 +1,22 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Canvas } from './Canvas';
 import { ClockProvider } from './clock';
 import { HelpOverlay, NotesPanel, SceneIndex } from './Overlays';
+import { ChangePasswordOverlay, signOut, typingIn, useAccount } from './account';
 import { usePresenter, type Presenter } from './usePresenter';
 import type { ModuleDef } from './types';
 import { toggleFullscreen, useTheme, type Theme } from './theme';
+import { Wordmark } from '../components/Wordmark';
 import {
+  IconChevronLeft,
+  IconChevronRight,
   IconExpand,
   IconGrid,
   IconHelp,
   IconHome,
+  IconKey,
+  IconLogout,
   IconMoon,
   IconNext,
   IconNotes,
@@ -27,32 +33,19 @@ export function Presentation({ mod, onHome }: { mod: ModuleDef; onHome?: () => v
   const [notesOpen, setNotesOpen] = useState(false);
   const [blackout, setBlackout] = useState(false);
   const { theme, toggle: toggleTheme } = useTheme();
-  const [chrome, setChrome] = useState(true);
+  // Presenter controls live in a left sidebar: collapsed by default, opened and
+  // closed only by clicking the arrow. Nothing reacts to hover or mouse movement.
+  const [sidebar, setSidebar] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const account = useAccount();
   const [fs, setFs] = useState(false);
   const [digits, setDigits] = useState('');
-  const hideTimer = useRef<number>();
-  const overControls = useRef(false);
 
   useEffect(() => {
     const onFs = () => setFs(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', onFs);
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
-
-  // Presenter chrome auto-hides so the projected frame stays clean.
-  const poke = useCallback(() => {
-    setChrome(true);
-    window.clearTimeout(hideTimer.current);
-    hideTimer.current = window.setTimeout(() => {
-      if (!overControls.current) setChrome(false);
-    }, 2600);
-  }, []);
-
-  useEffect(() => {
-    poke();
-    window.addEventListener('mousemove', poke);
-    return () => window.removeEventListener('mousemove', poke);
-  }, [poke]);
 
   const jumpToNumber = useCallback(
     (n: number) => {
@@ -70,8 +63,8 @@ export function Presentation({ mod, onHome }: { mod: ModuleDef; onHome?: () => v
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (indexOpen) return; // the index captures its own keys
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (indexOpen || accountOpen) return; // those overlays capture their own keys
+      if (typingIn(e) || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key;
 
       if (helpOpen && (k === 'Escape' || k === 'h' || k === 'H' || k === '?')) {
@@ -163,14 +156,14 @@ export function Presentation({ mod, onHome }: { mod: ModuleDef; onHome?: () => v
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [p, indexOpen, helpOpen, blackout, digits, jumpToNumber, toggleTheme, mod.scenes.length]);
+  }, [p, indexOpen, accountOpen, helpOpen, blackout, digits, jumpToNumber, toggleTheme, mod.scenes.length]);
 
   const { pos, scene } = p;
   const Stage = mod.Stage;
   const clockKey = `${pos.scene}:${pos.beat}:${pos.runId}`;
 
   return (
-    <div className={`viewport${chrome ? '' : ' hide-cursor'}`}>
+    <div className="viewport">
       {/* click anywhere on the slide to advance, like PowerPoint (controls sit outside this area) */}
       <div style={{ position: 'absolute', inset: 0 }} onClick={() => p.next()}>
         <Canvas>
@@ -183,32 +176,36 @@ export function Presentation({ mod, onHome }: { mod: ModuleDef; onHome?: () => v
       <Progress p={p} />
 
       <AnimatePresence>
-        {chrome && (
-          <motion.div
-            key="controls"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 16 }}
-            transition={{ duration: 0.25 }}
-            style={{ position: 'fixed', left: 0, right: 0, bottom: 0, height: 0, zIndex: 50 }}
-            onMouseEnter={() => (overControls.current = true)}
-            onMouseLeave={() => (overControls.current = false)}
-          >
-            <Controls
-              p={p}
-              fs={fs}
-              theme={theme}
-              onIndex={() => setIndexOpen(true)}
-              onFullscreen={toggleFullscreen}
-              onNotes={() => setNotesOpen((v) => !v)}
-              onHelp={() => setHelpOpen(true)}
-              onTheme={toggleTheme}
-              onHome={onHome}
-              notesOpen={notesOpen}
-            />
-          </motion.div>
+        {sidebar && (
+          <Sidebar
+            key="sidebar"
+            mod={mod}
+            p={p}
+            fs={fs}
+            theme={theme}
+            onIndex={() => setIndexOpen(true)}
+            onFullscreen={toggleFullscreen}
+            onNotes={() => setNotesOpen((v) => !v)}
+            onHelp={() => setHelpOpen(true)}
+            onTheme={toggleTheme}
+            onHome={onHome}
+            notesOpen={notesOpen}
+            onChangePassword={account ? () => setAccountOpen(true) : undefined}
+          />
         )}
       </AnimatePresence>
+
+      <AnimatePresence>{accountOpen && <ChangePasswordOverlay key="account" onClose={() => setAccountOpen(false)} />}</AnimatePresence>
+
+      <button
+        className={`sidebar-toggle${sidebar ? ' open' : ''}`}
+        onClick={() => setSidebar((v) => !v)}
+        onMouseDown={(e) => e.preventDefault()}
+        aria-label={sidebar ? 'Hide presenter controls' : 'Show presenter controls'}
+        aria-expanded={sidebar}
+      >
+        {sidebar ? <IconChevronLeft /> : <IconChevronRight />}
+      </button>
 
       <AnimatePresence>{notesOpen && <NotesPanel key="notes" scene={scene} beat={pos.beat} />}</AnimatePresence>
 
@@ -264,7 +261,18 @@ function Progress({ p }: { p: Presenter }) {
   );
 }
 
-function Controls({
+function SideButton({ icon, label, hint, onClick, disabled, pressed }: { icon: ReactNode; label: string; hint?: string; onClick?: () => void; disabled?: boolean; pressed?: boolean }) {
+  return (
+    <button className={`side-btn${pressed ? ' on' : ''}`} onClick={onClick} disabled={disabled} aria-pressed={pressed}>
+      {icon}
+      <span className="side-label">{label}</span>
+      {hint && <kbd>{hint}</kbd>}
+    </button>
+  );
+}
+
+function Sidebar({
+  mod,
   p,
   fs,
   theme,
@@ -275,7 +283,9 @@ function Controls({
   onHelp,
   onTheme,
   onHome,
+  onChangePassword,
 }: {
+  mod: ModuleDef;
   p: Presenter;
   fs: boolean;
   theme: Theme;
@@ -286,58 +296,57 @@ function Controls({
   onHelp: () => void;
   onTheme: () => void;
   onHome?: () => void;
+  onChangePassword?: () => void;
 }) {
   const { scene, pos } = p;
   return (
-    // mousedown preventDefault keeps focus off the buttons, so a later Space press
-    // advances once (keyboard handler) instead of twice (handler + button click).
-    <div className="controls" role="toolbar" aria-label="Presenter controls" onMouseDown={(e) => e.preventDefault()}>
-      {onHome && (
-        <button className="ctl" onClick={onHome} title="All domains" aria-label="All domains">
-          <IconHome />
+    <motion.aside
+      className="sidebar"
+      role="toolbar"
+      aria-label="Presenter controls"
+      initial={{ x: -320 }}
+      animate={{ x: 0 }}
+      exit={{ x: -320 }}
+      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      // keeps focus off the buttons, so a later Space press advances once, not twice
+      onMouseDown={(e) => e.preventDefault()}
+    >
+      <Wordmark size={24} />
+      <div className="side-status">
+        <div className="label" style={{ fontSize: 12 }}>
+          {mod.title}
+        </div>
+        <div className="side-scene">{scene.number === 0 ? 'Cover' : `Scene ${scene.number} of ${p.total - 1}`}</div>
+        <div className="side-sub">
+          {scene.title}
+          {scene.beats > 1 ? ` · beat ${pos.beat + 1}/${scene.beats}` : ''}
+        </div>
+      </div>
+      <div className="side-nav">
+        <button className="side-btn" onClick={p.prev} disabled={p.atStart} aria-label="Previous">
+          <IconPrev /> <span className="side-label">Back</span>
         </button>
+        <button className="side-btn primary" onClick={p.next} disabled={p.atEnd} aria-label="Next">
+          <span className="side-label">Next</span> <IconNext />
+        </button>
+      </div>
+      <div className="side-group">
+        {onHome && <SideButton icon={<IconHome />} label="All domains" onClick={onHome} />}
+        <SideButton icon={<IconGrid />} label="Scenes" hint="G" onClick={onIndex} />
+        <SideButton icon={<IconReplay />} label="Replay scene" hint="R" onClick={p.replay} />
+      </div>
+      <div className="side-group">
+        <SideButton icon={<IconNotes />} label="Speaker notes" hint="N" onClick={onNotes} pressed={notesOpen} />
+        <SideButton icon={theme === 'dark' ? <IconSun /> : <IconMoon />} label={theme === 'dark' ? 'Light theme' : 'Dark theme'} hint="T" onClick={onTheme} />
+        <SideButton icon={<IconHelp />} label="Shortcuts" hint="H" onClick={onHelp} />
+        <SideButton icon={fs ? <IconShrink /> : <IconExpand />} label={fs ? 'Exit fullscreen' : 'Fullscreen'} hint="F" onClick={onFullscreen} />
+      </div>
+      {onChangePassword && (
+        <div className="side-group">
+          <SideButton icon={<IconKey />} label="Change password" onClick={onChangePassword} />
+          <SideButton icon={<IconLogout />} label="Sign out" onClick={signOut} />
+        </div>
       )}
-      <button className="ctl" onClick={onIndex} title="Scene index (G)">
-        <IconGrid /> <span>Scenes</span>
-      </button>
-      <button className="ctl" onClick={p.replay} title="Replay scene (R)">
-        <IconReplay /> <span>Replay</span>
-      </button>
-      <span className="ctl-sep" />
-      <button className="ctl" onClick={p.prev} disabled={p.atStart} title="Previous (←)" aria-label="Previous">
-        <IconPrev />
-      </button>
-      <span className="ctl-status">
-        {scene.number === 0 ? (
-          <b>Cover</b>
-        ) : (
-          <>
-            <b>Scene {scene.number}</b> / {p.total - 1}
-          </>
-        )}
-        {scene.beats > 1 && (
-          <span style={{ color: 'var(--ink-3)' }}>
-            {' '}
-            · beat {pos.beat + 1}/{scene.beats}
-          </span>
-        )}
-      </span>
-      <button className="ctl primary" onClick={p.next} disabled={p.atEnd} title="Next (→ / Space)">
-        <span>Next</span> <IconNext />
-      </button>
-      <span className="ctl-sep" />
-      <button className="ctl" onClick={onNotes} title="Speaker notes (N)" aria-pressed={notesOpen} aria-label="Speaker notes">
-        <IconNotes />
-      </button>
-      <button className="ctl" onClick={onTheme} title="Toggle light theme (T)" aria-label="Toggle theme">
-        {theme === 'dark' ? <IconSun /> : <IconMoon />}
-      </button>
-      <button className="ctl" onClick={onHelp} title="Shortcuts (H)" aria-label="Keyboard shortcuts">
-        <IconHelp />
-      </button>
-      <button className="ctl" onClick={onFullscreen} title="Fullscreen (F)" aria-label="Fullscreen">
-        {fs ? <IconShrink /> : <IconExpand />}
-      </button>
-    </div>
+    </motion.aside>
   );
 }

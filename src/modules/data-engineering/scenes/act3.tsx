@@ -46,12 +46,6 @@ function PayloadCard() {
                   <motion.span initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} style={{ color: 'var(--syn-str)', fontWeight: 600 }}>
                     "{PAYLOAD_VALUE[f.key]}"
                   </motion.span>
-                ) : s.active ? (
-                  <span style={{ color: 'var(--ink-3)' }}>
-                    "{'prefix' in f ? f.prefix : ''}
-                    {s.value}
-                    <span style={{ display: 'inline-block', width: 12, height: 24, background: 'var(--green)', verticalAlign: '-3px' }} />
-                  </span>
                 ) : (
                   <span style={{ color: 'var(--ink-3)' }}>…</span>
                 )}

@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ReactNode } from 'react';
-import { scheduleTyping, useAt, useBeatTime, useCountUp, useCue, useTyped } from '../../engine/clock';
+import { scheduleFields, useAt, useBeatTime, useCountUp, useCue, useReveal } from '../../engine/clock';
 import { StatusBar } from '../../components/Phone';
 import { RideEaseIcon, RideEaseMark } from '../../components/Wordmark';
 import { CheckIcon, PinIcon, StarIcon, VEHICLE_ICON } from '../../components/icons';
-import { BOOKING, DRIVER, FARES, KIRAN_FORM, KIRAN_RIDE, KIRAN_USER, LIFECYCLE, SIGNUP_TYPING, SUBMIT, inr, lifecycleIndex } from './data';
+import { BOOKING, DRIVER, FARES, KIRAN_FORM, KIRAN_RIDE, KIRAN_USER, LIFECYCLE, SIGNUP_FIELDS, SUBMIT, inr, lifecycleIndex } from './data';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -251,7 +251,7 @@ function Store() {
         PLAY STORE
       </div>
       <div style={{ marginTop: 12, height: 50, borderRadius: 25, background: 'var(--screen-3)', display: 'flex', alignItems: 'center', padding: '0 20px', fontSize: 17, color: 'var(--ink-2)' }}>
-        <TypedInline text="rideease" start={0.2} cps={12} />
+        <span>rideease</span>
       </div>
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7, duration: 0.6, ease: EASE }}>
         <div style={{ display: 'flex', gap: 16, marginTop: 26, alignItems: 'center' }}>
@@ -305,48 +305,21 @@ function Store() {
   );
 }
 
-function TypedInline({ text, start, cps }: { text: string; start: number; cps: number }) {
-  const t = useTyped(text, start, cps);
-  return (
-    <span>
-      {t.value}
-      {!t.done && <Caret />}
-    </span>
-  );
-}
-
-function Caret() {
-  return (
-    <motion.span
-      animate={{ opacity: [1, 0, 1] }}
-      transition={{ duration: 1, repeat: Infinity, times: [0, 0.5, 1], ease: 'linear' }}
-      style={{ display: 'inline-block', width: 2, height: '1.1em', background: 'var(--green)', marginLeft: 1, verticalAlign: '-0.15em' }}
-    />
-  );
-}
-
 /* ---------------- S9 / S11 sign-up form ---------------- */
 
-export const SIGNUP_SLOTS = scheduleTyping(
-  KIRAN_FORM.map((f) => ({
-    key: f.key,
-    text: f.text,
-    pause: f.key === 'phone' ? 0.6 : 0,
-    tapDuration: f.key === 'gender' ? 0.5 : undefined,
-  })),
-  SIGNUP_TYPING.startAt,
-  SIGNUP_TYPING.cps,
-  SIGNUP_TYPING.gap,
+export const SIGNUP_SLOTS = scheduleFields(
+  KIRAN_FORM.map((f) => ({ key: f.key, text: f.text })),
+  SIGNUP_FIELDS.startAt,
+  SIGNUP_FIELDS.step,
 );
 
-export const SIGNUP_DONE_AT = SIGNUP_SLOTS[SIGNUP_SLOTS.length - 1].end + 0.3;
+export const SIGNUP_DONE_AT = SIGNUP_SLOTS[SIGNUP_SLOTS.length - 1].at + 0.5;
 
-/** visible text of each field at time t */
+/** each field fills in whole at its slot (no typing); `active` = the brief highlight as it lands */
 export function signupState(t: number) {
   return SIGNUP_SLOTS.map((s) => {
-    const p = s.instant ? (t >= s.end ? 1 : 0) : Math.max(0, Math.min(1, (t - s.start) / (s.end - s.start)));
-    const n = Math.floor(p * s.text.length + 1e-6);
-    return { key: s.key, value: s.text.slice(0, n), active: t >= s.start - 0.15 && t < s.end + 0.25, done: p >= 1 };
+    const done = t >= s.at;
+    return { key: s.key, value: done ? s.text : '', active: t >= s.at - 0.1 && t < s.at + 0.45, done };
   });
 }
 
@@ -413,7 +386,6 @@ function SignupForm({ t, filled, pressed }: { t: number; filled?: boolean; press
               >
                 {'prefix' in f && <span style={{ color: 'var(--ink-3)', marginRight: 6 }}>{f.prefix.trim()}</span>}
                 <span className="tnum">{s.value}</span>
-                {s.active && !s.done && <Caret />}
                 <span style={{ flex: 1 }} />
                 {f.key === 'phone' && s.done && (
                   <motion.span initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, color: 'var(--green)', fontWeight: 700 }}>
@@ -508,7 +480,7 @@ function Field({ dot, label, value, active }: { dot: string; label: string; valu
 
 function Booking() {
   const cue = useCue([BOOKING.dropTypeAt, BOOKING.optionsAt, BOOKING.selectAt, BOOKING.bookAt, BOOKING.assignedAt]);
-  const drop = useTyped(KIRAN_RIDE.drop_address, BOOKING.dropTypeAt, 16);
+  const drop = useReveal(KIRAN_RIDE.drop_address, BOOKING.dropTypeAt);
   const selected = cue >= 2;
   const booking = cue >= 3;
   const assigned = cue >= 4;
@@ -523,11 +495,10 @@ function Booking() {
               <Field
                 dot="drop"
                 label="Drop"
-                active={!drop.done && cue >= 0}
+                active={false}
                 value={
                   <>
                     {drop.value || <span style={{ color: 'var(--ink-3)', fontWeight: 500 }}>Where to?</span>}
-                    {drop.active && <Caret />}
                   </>
                 }
               />

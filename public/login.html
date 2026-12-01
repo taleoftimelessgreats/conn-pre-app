@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Connectoi · Sign in</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cpath d='M44 22a14 14 0 1 0 0 20' fill='none' stroke='%230dcf76' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <script>
+      try {
+        if (localStorage.getItem('connectoi-theme') === 'light') document.documentElement.dataset.theme = 'light';
+      } catch (e) {}
+    </script>
+    <style>
+      :root {
+        --bg: #000;
+        --surface: #0f1110;
+        --surface-2: #161917;
+        --ink: #fff;
+        --ink-2: #b8b8b8;
+        --ink-3: #8a8a8a;
+        --rule: #ffffff24;
+        --green: #0dcf76;
+        --on-green: #000;
+        --red: #ff6b5e;
+        --red-dim: #ff6b5e2e;
+        --green-dim: #0dcf7629;
+        --font: 'Figtree Variable', Figtree, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Consolas, monospace;
+        color-scheme: dark;
+      }
+      :root[data-theme='light'] {
+        --bg: #f5f7f4;
+        --surface: #fff;
+        --surface-2: #eef3ef;
+        --ink: #1d2420;
+        --ink-2: #3b4640;
+        --ink-3: #5d6961;
+        --rule: #1d242030;
+        --green: #0b8f52;
+        --on-green: #fff;
+        --red: #c93a2b;
+        --red-dim: #ff6b5e33;
+        --green-dim: #0dcf7633;
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font);
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 16px;
+      }
+      .card {
+        width: 100%;
+        max-width: 440px;
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        border-radius: 22px;
+        padding: 36px 34px 30px;
+        box-shadow: 0 30px 80px -30px #000c;
+      }
+      .wordmark {
+        font-weight: 800;
+        font-size: 32px;
+        letter-spacing: -0.035em;
+        line-height: 1;
+      }
+      .wordmark span {
+        color: var(--green);
+        box-shadow: inset 0 -0.11em 0 var(--green);
+        padding-bottom: 0.05em;
+      }
+      .kicker {
+        font-family: var(--mono);
+        font-size: 12px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--green);
+        margin: 30px 0 6px;
+      }
+      h1 {
+        margin: 0 0 22px;
+        font-size: 28px;
+        letter-spacing: -0.02em;
+      }
+      label {
+        display: block;
+        font-family: var(--mono);
+        font-size: 12px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+        margin: 16px 0 8px;
+      }
+      input {
+        width: 100%;
+        height: 50px;
+        padding: 0 14px;
+        border-radius: 12px;
+        border: 1px solid var(--rule);
+        background: var(--surface-2);
+        color: var(--ink);
+        font: 500 18px var(--font);
+        outline: none;
+      }
+      input:focus {
+        border-color: var(--green);
+      }
+      input.code {
+        font-family: var(--mono);
+        letter-spacing: 0.3em;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+      }
+      .primary {
+        width: 100%;
+        height: 52px;
+        margin-top: 26px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--green);
+        color: var(--on-green);
+        font-weight: 700;
+        font-size: 17px;
+      }
+      .primary:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .link {
+        background: none;
+        border: 0;
+        padding: 0;
+        margin-top: 18px;
+        color: var(--ink-2);
+        font-size: 15px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .msg {
+        display: none;
+        margin-top: 18px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        font-size: 15px;
+        line-height: 1.45;
+      }
+      .msg.error {
+        display: block;
+        background: var(--red-dim);
+        color: var(--red);
+      }
+      .msg.ok {
+        display: block;
+        background: var(--green-dim);
+        color: var(--ink);
+      }
+      .hint {
+        font-size: 14px;
+        color: var(--ink-3);
+        line-height: 1.5;
+        margin: -8px 0 4px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="card">
+        <div class="wordmark" aria-label="Connectoi">conn<span>ec</span>toi</div>
+
+        <form id="signin" autocomplete="on" novalidate>
+          <div class="kicker">College sessions</div>
+          <h1>Sign in</h1>
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required />
+          <label for="code">Verification code</label>
+          <input id="code" name="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="8 digits" required />
+          <button class="primary" type="submit">Sign in</button>
+          <div class="msg" role="alert"></div>
+          <button class="link" type="button" data-go="reset">Forgot password?</button>
+        </form>
+
+        <form id="reset" novalidate hidden>
+          <div class="kicker">Forgot password</div>
+          <h1>Reset the password</h1>
+          <p class="hint">Ask the Connectoi admin for the recovery key.</p>
+          <label for="recovery">Recovery key</label>
+          <input id="recovery" name="recoveryKey" type="password" autocomplete="off" required />
+          <label for="new1">New password</label>
+          <input id="new1" name="newPassword" type="password" autocomplete="new-password" minlength="10" required />
+          <label for="new2">Confirm new password</label>
+          <input id="new2" name="confirm" type="password" autocomplete="new-password" minlength="10" required />
+          <label for="rcode">Verification code</label>
+          <input id="rcode" name="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="8 digits" required />
+          <button class="primary" type="submit">Reset password</button>
+          <div class="msg" role="alert"></div>
+          <button class="link" type="button" data-go="signin">Back to sign in</button>
+        </form>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        var forms = { signin: document.getElementById('signin'), reset: document.getElementById('reset') };
+
+        function show(name) {
+          Object.keys(forms).forEach(function (k) {
+            forms[k].hidden = k !== name;
+          });
+          var first = forms[name].querySelector('input');
+          if (first) first.focus();
+        }
+
+        function message(form, text, kind) {
+          var el = form.querySelector('.msg');
+          el.textContent = text || '';
+          el.className = 'msg' + (text ? ' ' + kind : '');
+        }
+
+        document.querySelectorAll('[data-go]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            message(forms.signin, '');
+            message(forms.reset, '');
+            show(b.getAttribute('data-go'));
+          });
+        });
+
+        // digits only in the code fields
+        document.querySelectorAll('input.code').forEach(function (i) {
+          i.addEventListener('input', function () {
+            i.value = i.value.replace(/\D/g, '').slice(0, 8);
+          });
+        });
+
+        function post(url, body) {
+          return fetch(url, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify(body),
+          }).then(function (r) {
+            return r
+              .json()
+              .catch(function () {
+                return {};
+              })
+              .then(function (j) {
+                return { ok: r.ok, body: j };
+              });
+          });
+        }
+
+        function busy(form, on) {
+          form.querySelector('.primary').disabled = on;
+        }
+
+        forms.signin.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var f = forms.signin;
+          var password = f.password.value;
+          var code = f.code.value;
+          if (!password || code.length !== 8) return message(f, 'Enter your password and the 8-digit verification code.', 'error');
+          busy(f, true);
+          message(f, '');
+          post('/api/login', { password: password, code: code })
+            .then(function (r) {
+              if (r.ok) {
+                // back to where the presenter was going (the #/scene/beat survives the redirect)
+                location.replace('/' + location.hash);
+                return;
+              }
+              f.code.value = '';
+              message(f, r.body.message || 'Sign-in failed. Try again.', 'error');
+            })
+            .catch(function () {
+              message(f, 'Could not reach the server. Check the connection and try again.', 'error');
+            })
+            .then(function () {
+              busy(f, false);
+            });
+        });
+
+        forms.reset.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var f = forms.reset;
+          if (!f.recoveryKey.value || !f.newPassword.value || f.code.value.length !== 8) return message(f, 'Fill in every field.', 'error');
+          if (f.newPassword.value !== f.confirm.value) return message(f, 'The two new passwords do not match.', 'error');
+          busy(f, true);
+          message(f, '');
+          post('/api/reset-password', { recoveryKey: f.recoveryKey.value, newPassword: f.newPassword.value, code: f.code.value })
+            .then(function (r) {
+              if (r.ok) {
+                f.reset();
+                show('signin');
+                message(forms.signin, 'Password reset. Sign in with the new password.', 'ok');
+                return;
+              }
+              f.code.value = '';
+              message(f, r.body.message || 'Reset failed. Try again.', 'error');
+            })
+            .catch(function () {
+              message(f, 'Could not reach the server. Check the connection and try again.', 'error');
+            })
+            .then(function () {
+              busy(f, false);
+            });
+        });
+
+        // already signed in? go straight to the presentation
+        fetch('/api/session', { credentials: 'same-origin' })
+          .then(function (r) {
+            return r.ok ? r.json() : null;
+          })
+          .then(function (j) {
+            if (j && j.authenticated) location.replace('/' + location.hash);
+          })
+          .catch(function () {});
+
+        forms.signin.password.focus();
+      })();
+    </script>
+  </body>
+</html>

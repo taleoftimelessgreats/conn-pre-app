@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useAt, useBeatTime, useTyped } from '../../engine/clock';
+import { useAt, useBeatTime } from '../../engine/clock';
 import { CheckIcon } from '../../components/icons';
 import { Wordmark } from '../../components/Wordmark';
 import { CASE_ID, DOCTOR, PATIENT, RX, VIGIL } from './data';
@@ -17,29 +17,31 @@ import { CASE_ID, DOCTOR, PATIENT, RX, VIGIL } from './data';
 const EASE = [0.16, 1, 0.3, 1] as const;
 const IN_AT = 1.5; // camera lands at ~1.8 s
 
+// No typing anywhere: each field lands filled, in a quick sequence (the run takes ~6.5 s).
 const STEPS = [
-  { k: 'Source document', done: 3.4 },
-  { k: 'Validity check', done: 4.4 },
-  { k: 'Data entry', done: 6.2 },
-  { k: 'MedDRA coding', done: 8.0 },
-  { k: 'Assessment', done: 9.4 },
-  { k: 'Narrative', done: 11.8 },
-  { k: 'Submit', done: 12.4 },
+  { k: 'Source document', done: 2.9 },
+  { k: 'Validity check', done: 3.3 },
+  { k: 'Data entry', done: 4.2 },
+  { k: 'MedDRA coding', done: 4.8 },
+  { k: 'Assessment', done: 5.4 },
+  { k: 'Narrative', done: 5.9 },
+  { k: 'Submit', done: 6.5 },
 ];
 
 const FIELDS = [
-  { k: 'Patient', v: `${PATIENT.initials} · ${PATIENT.age} · M`, at: 4.6 },
-  { k: 'Reporter', v: `${DOCTOR.name} · Physician`, at: 5.1 },
-  { k: 'Suspect drug', v: `${RX.drug} · oral`, at: 5.6 },
-  { k: 'Event (PT)', v: 'Rash · 10037844', at: 7.4, search: 'rash' },
-  { k: 'Indication (PT)', v: 'Pyrexia · 10037660', at: 7.9 },
-  { k: 'Seriousness', v: 'Non-serious', at: 8.6 },
-  { k: 'Causality', v: 'Possible', at: 9.1 },
+  { k: 'Patient', v: `${PATIENT.initials} · ${PATIENT.age} · M`, at: 3.5 },
+  { k: 'Reporter', v: `${DOCTOR.name} · Physician`, at: 3.7 },
+  { k: 'Suspect drug', v: `${RX.drug} · oral`, at: 3.9 },
+  { k: 'Event (PT)', v: 'Rash · 10037844', at: 4.4 },
+  { k: 'Indication (PT)', v: 'Pyrexia · 10037660', at: 4.6 },
+  { k: 'Seriousness', v: 'Non-serious', at: 5.0 },
+  { k: 'Causality', v: 'Possible', at: 5.2 },
 ];
 
 const NARRATIVE =
   'A 28-year-old man developed a rash on both arms and face about 1 hour after his first dose of paracetamol 500 mg, taken for a viral fever. Paracetamol was stopped. Reported by his physician.';
-const NARRATIVE_AT = 9.5;
+const NARRATIVE_AT = 5.6;
+const SUBMIT_AT = 6.5;
 
 const SOURCE = [
   'Patient: R.T., 28 y, male. Viral fever, 102.4 °F.',
@@ -67,14 +69,9 @@ function Timer() {
   );
 }
 
-function Field({ k, v, at, search }: { k: string; v: string; at: number; search?: string }) {
-  const typedSearch = useTyped(search ?? '', at - 1.2, 8);
-  const listOpen = useAt(search ? at - 0.7 : undefined);
-  const picked = useAt(at);
-  const showList = listOpen && !picked;
-  const typed = useTyped(v, at, search ? 400 : 30);
-  const active = useAt(search ? at - 1.3 : at - 0.05) && !typed.done;
-  const done = typed.done;
+function Field({ k, v, at }: { k: string; v: string; at: number }) {
+  const filled = useAt(at);
+  const settled = useAt(at + 0.5);
   return (
     <div style={{ position: 'relative' }}>
       <div className="mono" style={{ fontSize: 15, color: 'var(--ink-3)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
@@ -92,36 +89,15 @@ function Field({ k, v, at, search }: { k: string; v: string; at: number; search?
           fontSize: 25,
           fontWeight: 600,
           background: 'var(--surface-2)',
-          border: `2px solid ${active ? 'var(--green)' : 'var(--rule-soft)'}`,
+          border: `2px solid ${filled && !settled ? 'var(--green)' : 'var(--rule-soft)'}`,
           transition: 'border-color 0.25s',
         }}
       >
-        <span>
-          {search && !typed.value ? <span style={{ color: 'var(--ink-2)' }}>{typedSearch.value}</span> : typed.value}
-          {active && <span style={{ display: 'inline-block', width: 10, height: 22, background: 'var(--green)', verticalAlign: -3, marginLeft: 2 }} />}
-        </span>
-        {done && <CheckIcon size={22} color="var(--green)" />}
+        <motion.span initial={false} animate={{ opacity: filled ? 1 : 0 }} transition={{ duration: 0.25 }}>
+          {v}
+        </motion.span>
+        {filled && <CheckIcon size={22} color="var(--green)" />}
       </div>
-      <AnimatePresence>
-        {search && showList && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            style={{ position: 'absolute', left: 0, right: 0, top: 96, zIndex: 3, borderRadius: 12, background: 'var(--surface-3)', border: '1px solid var(--rule)', padding: 8, boxShadow: 'var(--shadow)' }}
-          >
-            {['Rash', 'Rash generalised', 'Rash macular'].map((s, i) => (
-              <div key={s} style={{ padding: '8px 12px', borderRadius: 8, fontSize: 20, background: i === 0 ? 'var(--green-dim)' : 'transparent', display: 'flex', justifyContent: 'space-between' }}>
-                <span>{s}</span>
-                <span className="mono" style={{ fontSize: 15, color: 'var(--ink-3)' }}>
-                  PT
-                </span>
-              </div>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -163,24 +139,22 @@ function SourceLine({ text, at }: { text: string; at: number }) {
 }
 
 function Narrative() {
-  const typed = useTyped(NARRATIVE, NARRATIVE_AT, 90);
-  const on = useAt(NARRATIVE_AT - 0.4);
+  const on = useAt(NARRATIVE_AT);
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: on ? 1 : 0 }} transition={{ duration: 0.4 }} style={{ marginTop: 34 }}>
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: on ? 1 : 0, y: on ? 0 : 10 }} transition={{ duration: 0.4, ease: EASE }} style={{ marginTop: 34 }}>
       <div className="mono" style={{ fontSize: 15, color: 'var(--ink-3)', letterSpacing: '0.14em' }}>
         CASE NARRATIVE
       </div>
-      <div style={{ marginTop: 12, minHeight: 210, borderRadius: 16, padding: '18px 22px', background: 'var(--surface-2)', border: `2px solid ${typed.active ? 'var(--green)' : 'var(--rule-soft)'}`, fontSize: 24, lineHeight: 1.5, color: 'var(--ink)' }}>
-        {typed.value}
-        {typed.active && <span style={{ display: 'inline-block', width: 10, height: 24, background: 'var(--green)', verticalAlign: -4, marginLeft: 2 }} />}
+      <div style={{ marginTop: 12, minHeight: 210, borderRadius: 16, padding: '18px 22px', background: 'var(--surface-2)', border: '2px solid var(--rule-soft)', fontSize: 24, lineHeight: 1.5, color: 'var(--ink)' }}>
+        {NARRATIVE}
       </div>
     </motion.div>
   );
 }
 
 function Simulation() {
-  const submitted = useAt(12.4);
-  const pressing = useAt(12.1);
+  const submitted = useAt(SUBMIT_AT);
+  const pressing = useAt(SUBMIT_AT - 0.3);
   return (
     <>
       {/* sidebar */}
@@ -202,7 +176,7 @@ function Simulation() {
             SPONTANEOUS REPORT · {DOCTOR.clinic.toUpperCase()}
           </div>
           {SOURCE.map((s, i) => (
-            <SourceLine key={s} text={s} at={2.0 + i * 0.35} />
+            <SourceLine key={s} text={s} at={2.0 + i * 0.2} />
           ))}
         </div>
         <Narrative />

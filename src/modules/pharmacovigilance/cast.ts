@@ -20,6 +20,8 @@ export interface Figure {
   /** travel time and start delay, seconds (default 1.1 / 0) */
   dur?: number;
   delay?: number;
+  /** easing for the move; pass CAMERA_EASE to travel in lockstep with a camera move */
+  ease?: readonly [number, number, number, number];
   opacity?: number;
   /** where the figure starts when it first appears (default: at its pose) */
   from?: { x: number; y: number };
@@ -33,7 +35,7 @@ export interface Cast {
   dsa?: Figure;
   officer?: Figure;
   citizen?: Figure;
-  /** Priya again, climbing the career ladder (Scene 10) */
+  /** Priya again, as a round profile avatar climbing the career ladder (Scene 10) */
   climber?: Figure;
   /** Priya again, in the AI lab (Scene 11) */
   labDsa?: Figure;

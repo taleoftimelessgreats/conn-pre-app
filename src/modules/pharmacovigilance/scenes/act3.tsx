@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { CAMERA_EASE } from '../../../engine/Camera';
 import { useAt } from '../../../engine/clock';
 import { BeatPanel } from '../../../engine/pan';
 import type { LayerProps, SceneDef } from '../../../engine/types';
@@ -8,7 +9,7 @@ import { Wordmark } from '../../../components/Wordmark';
 import type { Cast, Figure } from '../cast';
 import { AI_TASKS, EMPLOYERS, HIKES, HUMAN_CALLS, LADDER, SCOPE } from '../data';
 import { FLOOR, P, TOWERS, towerWindows } from '../World';
-import { ACT3, CAM, EASE, In, Panel, REST, RAVI_HOME_WELL } from './shared';
+import { ACT3, CAM, In, Panel, REST, RAVI_HOME_WELL } from './shared';
 
 const withRest = (c: Cast): Cast => ({ ...REST, ravi: RAVI_HOME_WELL, ...c });
 
@@ -123,25 +124,36 @@ export const scope: SceneDef<Cast> = {
 };
 
 /* ================================================================== */
-/* Scene 10: Roles and salaries (the ladder)                           */
+/* Scene 10: Pay growth first, then the career ladder                  */
 /* ================================================================== */
 
-/** Which beat reveals each level: two rungs per beat, all of them on the last. */
-const LEVEL_BEAT = [0, 0, 1, 1, 2, 2];
+/** Priya's avatar rides the ladder this far above each platform. */
+const AVATAR_LIFT = 130;
+const avatarY = (level: number) => P.levels[level] - AVATAR_LIFT;
+/**
+ * The camera sits a fixed distance below the avatar, so while both move on the same
+ * curve the avatar holds still on screen (at y = 330) and the ladder scrolls past.
+ */
+const ladderCam = (level: number) => CAM.ladder(avatarY(level) + 210);
+const CLIMB_1 = 2.8; // one level
+const CLIMB_2 = 3.8; // two levels
+const CLIMB_AT = 0.4;
+const FIRST_CLIMB_AT = 2.0; // beat 2 zooms in from the overview first
 
-function LevelCard({ i, beat }: { i: number; beat: number }) {
+/** Per beat: where the avatar starts, where it ends, and when it arrives. */
+const FROM = [0, 0, 1, 3];
+const TARGET = [0, 1, 3, 5];
+const ARRIVE = [0, FIRST_CLIMB_AT + CLIMB_1, CLIMB_AT + CLIMB_2, CLIMB_AT + CLIMB_2];
+
+function LevelCard({ i, current }: { i: number; current: number }) {
   const lv = LADDER[i];
   const y = P.levels[i];
-  const shown = beat >= LEVEL_BEAT[i];
-  const fresh = beat === LEVEL_BEAT[i];
-  const delay = fresh ? (i % 2 === 0 ? 0.7 : 2.6) : 0;
-  const on = useAt(shown ? delay : undefined);
-  const top = i === LADDER.length - 1;
+  const isCurrent = i === current;
   return (
     <motion.div
-      initial={{ opacity: 0, x: 30 }}
-      animate={{ opacity: on ? 1 : 0, x: on ? 0 : 30 }}
-      transition={{ duration: 0.6, ease: EASE }}
+      initial={false}
+      animate={{ opacity: i <= current ? 1 : 0.5 }}
+      transition={{ duration: 0.5 }}
       style={{
         position: 'absolute',
         left: P.ladderX + 140,
@@ -151,11 +163,12 @@ function LevelCard({ i, beat }: { i: number; beat: number }) {
         borderRadius: 22,
         padding: '26px 32px',
         background: 'var(--surface)',
-        border: `2px solid ${top ? 'var(--green)' : 'var(--rule)'}`,
-        boxShadow: 'var(--shadow)',
+        border: `2px solid ${isCurrent ? 'var(--green)' : 'var(--rule)'}`,
+        boxShadow: isCurrent ? '0 0 0 8px var(--green-ghost), var(--shadow)' : 'var(--shadow)',
         display: 'flex',
         alignItems: 'center',
         gap: 24,
+        transition: 'border-color 0.4s, box-shadow 0.4s',
       }}
     >
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -172,25 +185,34 @@ function LevelCard({ i, beat }: { i: number; beat: number }) {
   );
 }
 
+function LadderCards({ beat }: LayerProps) {
+  const arrived = useAt(ARRIVE[beat]);
+  const current = arrived ? TARGET[beat] : FROM[beat];
+  return (
+    <>
+      {LADDER.map((_, i) => (
+        <LevelCard key={i} i={i} current={current} />
+      ))}
+    </>
+  );
+}
+
 function HikesCard() {
   return (
     <Panel x={1180} y={300}>
-      <div className="label" style={{ fontSize: 17 }}>
-        How pay grows
-      </div>
       {[
-        { k: 'Yearly appraisal', v: HIKES.appraisal, t: 1.6 },
-        { k: 'Switching companies', v: HIKES.switching, t: 2.2 },
-      ].map((r) => (
+        { k: 'Yearly appraisal', v: HIKES.appraisal, t: 0.8 },
+        { k: 'Switching companies', v: HIKES.switching, t: 1.2 },
+      ].map((r, i) => (
         <In key={r.k} t={r.t}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '20px 0', borderBottom: '1px solid var(--rule-soft)' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '20px 0', borderTop: i ? '1px solid var(--rule-soft)' : 'none' }}>
             <span style={{ fontSize: 28, color: 'var(--ink-2)' }}>{r.k}</span>
             <span className="tnum" style={{ fontSize: 64, fontWeight: 780, letterSpacing: '-0.03em' }}>{r.v}</span>
           </div>
         </In>
       ))}
-      <In t={2.8}>
-        <div className="mono" style={{ fontSize: 16, color: 'var(--ink-3)', marginTop: 18, lineHeight: 1.5 }}>
+      <In t={1.6}>
+        <div className="mono" style={{ fontSize: 16, color: 'var(--ink-3)', marginTop: 14, lineHeight: 1.5 }}>
           Indicative ranges for India. They vary by company, city and skills.
         </div>
       </In>
@@ -198,39 +220,43 @@ function HikesCard() {
   );
 }
 
-const climb = (level: number, extra: Partial<Figure> = {}): Figure => ({ x: P.ladderX, y: P.levels[level], scale: 0.62, pose: 'climb', mood: 'determined', delay: 0.6, dur: 2.4, ...extra });
+const avatarAt = (level: number, extra: Partial<Figure> = {}): Figure => ({ x: P.ladderX, y: avatarY(level), ...extra });
+const climbTo = (level: number, at: number, dur: number): Figure => avatarAt(level, { delay: at, dur, ease: CAMERA_EASE });
 
 export const ladder: SceneDef<Cast> = {
-  id: 'roles-and-salaries',
+  id: 'pay-and-career-ladder',
   number: 10,
   act: ACT3,
-  title: 'Roles and salaries',
+  title: 'Pay growth and the career ladder',
   beats: 4,
-  headline: ['Every PV career starts with case processing.', 'Then quality, then people.', 'Up to running drug safety.', 'And pay grows at every step.'],
+  headline: ['Pay grows in two ways.', 'Every PV career starts with case processing.', 'Then quality, then people.', 'Up to running drug safety.'],
   notes: [
-    'Priya starts as a Drug Safety Associate, around ₹3–4.5 LPA for freshers, and in two years or so becomes a Senior DSA. These are indicative ranges for India; they vary a lot by company type and city.',
+    'First, pay. A typical yearly appraisal is 7–12%. Switching companies usually brings a bigger jump, around 20–40%. These are indicative ranges for India; re-check them before each session. Behind the card is the whole ladder Priya will climb.',
+    'She starts as a Drug Safety Associate, around ₹3–4.5 LPA for freshers, and in about two years becomes a Senior DSA.',
     'Next: Safety Specialist or QC Reviewer, then Team Lead, owning a team’s quality and timelines.',
     'Then PV Manager (signals, audits, clients) and Associate Director or Head of PV at 12+ years, ₹25–40 LPA and up.',
-    'Typical yearly appraisals are 7–12%. Switching companies usually brings a bigger jump, around 20–40%. Re-check these numbers before each session.',
   ],
   cast: (beat) =>
     withRest({
-      camera: beat === 0 ? { ...CAM.ladder(520), dur: 2.0 } : beat === 1 ? { ...CAM.ladder(-300), at: 0.6, dur: 2.4 } : beat === 2 ? { ...CAM.ladder(-1180), at: 0.6, dur: 2.4 } : CAM.ladderAll,
+      camera:
+        beat === 0
+          ? CAM.ladderAll
+          : beat === 1
+            ? [{ ...ladderCam(0), dur: 1.8 }, { ...ladderCam(1), at: FIRST_CLIMB_AT, dur: CLIMB_1 }]
+            : { ...ladderCam(TARGET[beat]), at: CLIMB_AT, dur: CLIMB_2 },
       climber:
         beat === 0
-          ? climb(1, { from: { x: P.ladderX, y: FLOOR }, delay: 1.6, dur: 1.6 })
+          ? avatarAt(0)
           : beat === 1
-            ? climb(3)
-            : beat === 2
-              ? climb(5)
-              : climb(5, { pose: 'celebrate', mood: 'grin' }),
+            ? climbTo(1, FIRST_CLIMB_AT, CLIMB_1)
+            : climbTo(TARGET[beat], CLIMB_AT, CLIMB_2),
     }),
   Layer: ({ beat }) => (
     <>
-      <BeatPanel show={beat === 3} id="hikes">
+      <BeatPanel show={beat === 0} id="hikes">
         <HikesCard />
       </BeatPanel>
-      {beat < 3 && (
+      {beat > 0 && (
         <Box x={1100} y={1010} w={724} style={{ textAlign: 'right' }}>
           <span className="mono" style={{ fontSize: 16, color: 'var(--ink-3)', letterSpacing: '0.06em' }}>
             Indicative salary bands, India
@@ -239,13 +265,7 @@ export const ladder: SceneDef<Cast> = {
       )}
     </>
   ),
-  WorldLayer: ({ beat }) => (
-    <>
-      {LADDER.map((_, i) => (
-        <LevelCard key={i} i={i} beat={beat} />
-      ))}
-    </>
-  ),
+  WorldLayer: LadderCards,
 };
 
 /* ================================================================== */
@@ -339,7 +359,7 @@ export const aiFuture: SceneDef<Cast> = {
   cast: (beat) =>
     withRest({
       camera: beat === 0 ? { ...CAM.lab, dur: 2.0 } : beat === 1 ? CAM.labSide : { ...CAM.world, dur: 3.2 },
-      climber: climb(5, { pose: 'celebrate', mood: 'grin' }),
+      climber: avatarAt(5),
       labDsa: { x: P.labDsa.x, y: FLOOR, scale: 0.9, pose: beat === 1 ? 'think' : beat === 2 ? 'wave' : 'point', mood: 'happy' },
     }),
   Layer: ({ beat }: LayerProps) => (

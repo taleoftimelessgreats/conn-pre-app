@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import type { CSSProperties, ReactNode } from 'react';
-import { useAt, useTyped } from '../../../engine/clock';
+import { useAt } from '../../../engine/clock';
 import { WorldPin, type View } from '../../../engine/Camera';
 import { Box } from '../../../components/kit';
 import type { Figure } from '../cast';
@@ -30,18 +30,18 @@ export const CAM = {
   clinic: { cx: 3840, cy: 540, z: 1 },
   /** Ravi + doctor on the left half, card space on the right */
   clinicTalk: { cx: 4300, cy: 470, z: 1.1 },
-  /** clinic → MAH tower, buildings along the bottom, sky free for cards */
-  report: { cx: 5800, cy: -122, z: 0.45 },
-  police: { cx: 5833, cy: 640, z: 1.15 },
-  safety: { cx: 7103, cy: 600, z: 1.15 },
-  /** police station and MAH side by side, card space underneath */
-  both: { cx: 6350, cy: 760, z: 0.5 },
+  /** clinic → MAH tower next door, buildings along the bottom, sky free for cards */
+  report: { cx: 5100, cy: 158, z: 0.62 },
+  police: { cx: 7533, cy: 640, z: 1.15 },
+  safety: { cx: 5803, cy: 600, z: 1.15 },
+  /** MAH (left) and police station (right) side by side, card space underneath */
+  both: { cx: 6300, cy: 760, z: 0.5 },
   /** Priya's desk on the left half */
-  desk: { cx: 6945, cy: 550, z: 2 },
+  desk: { cx: 5645, cy: 550, z: 2 },
   /** the monitor exactly fills the frame (192 x 108 world px at 10x) */
   monitor: { cx: MONITOR_CENTER.x, cy: MONITOR_CENTER.y, z: 10 },
-  /** MAH + industry skyline along the bottom */
-  scope: { cx: 8100, cy: -11, z: 0.505 },
+  /** MAH, the rest of the city and the industry skyline along the bottom */
+  scope: { cx: 7450, cy: -323, z: 0.376 },
   ladder: (cy: number): View => ({ cx: 10940, cy, z: 1 }),
   /** the whole ladder on the left, card space on the right */
   ladderAll: { cx: 12168, cy: -540, z: 0.347 },
@@ -162,17 +162,19 @@ export function Tag({ x, y, at = 0, ax = 0.5, ay = 1, tone = 'green', children }
   );
 }
 
-/** "key   value" line that types itself, record-style. */
-export function TypedLine({ k, v, t, cps = 26, kw = 230, size = 27, tone }: { k: string; v: string; t: number; cps?: number; kw?: number; size?: number; tone?: string }) {
-  const typed = useTyped(v, t, cps);
-  const on = useAt(t - 0.15);
+/** "key   value" record line. It appears whole (no typewriter), at `t` seconds. */
+export function RecordLine({ k, v, t, kw = 230, size = 27, tone }: { k: string; v: string; t: number; kw?: number; size?: number; tone?: string }) {
+  const on = useAt(t);
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: on ? 1 : 0 }} className="mono" style={{ fontSize: size, lineHeight: 1.7, display: 'flex' }}>
+    <motion.div
+      initial={{ opacity: 0, x: -12 }}
+      animate={{ opacity: on ? 1 : 0, x: on ? 0 : -12 }}
+      transition={{ duration: 0.4, ease: EASE }}
+      className="mono"
+      style={{ fontSize: size, lineHeight: 1.7, display: 'flex' }}
+    >
       <span style={{ color: 'var(--ink-3)', width: kw, flex: 'none' }}>{k}</span>
-      <span style={{ color: tone ?? 'var(--ink)' }}>
-        {typed.value}
-        {typed.active && <span style={{ display: 'inline-block', width: size * 0.5, height: size, background: 'var(--green)', verticalAlign: -size * 0.15, marginLeft: 2 }} />}
-      </span>
+      <span style={{ color: tone ?? 'var(--ink)' }}>{v}</span>
     </motion.div>
   );
 }

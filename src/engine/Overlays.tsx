@@ -106,7 +106,6 @@ export function SceneIndex({
                       refs.current[i] = el;
                     }}
                     onClick={() => onPick(i)}
-                    onMouseEnter={() => setSel(i)}
                     style={{
                       textAlign: 'left',
                       cursor: 'pointer',
@@ -173,6 +172,7 @@ export function SceneIndex({
 const SHORTCUTS: [string[], string][] = [
   [['→', 'Space', 'PgDn'], 'Next beat, then next scene'],
   [['Click'], 'Next (anywhere on the slide)'],
+  [['‹ ›'], 'Bottom-left arrow: show / hide the controls'],
   [['←', 'PgUp'], 'Previous beat'],
   [['↓', '↑'], 'Jump to next / previous scene'],
   [['R'], 'Replay this scene from the start'],
@@ -219,8 +219,9 @@ export function HelpOverlay({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <p style={{ color: 'var(--ink-3)', fontSize: 14, marginTop: 24, marginBottom: 0, lineHeight: 1.5 }}>
-          Wireless clickers work out of the box: they send PgDn / PgUp. The URL tracks your position, so a refresh
-          or a crashed tab lands you back on the same beat.
+          Wireless clickers work out of the box: they send PgDn / PgUp. The controls sidebar opens and closes only
+          with the arrow in the bottom-left corner. The URL tracks your position, so a refresh or a crashed tab lands
+          you back on the same beat.
         </p>
       </div>
     </motion.div>
@@ -244,8 +245,8 @@ export function NotesPanel({ scene, beat }: { scene: SceneDef; beat: number }) {
         left: 0,
         right: 0,
         margin: '0 auto',
-        bottom: 92,
-        width: 'min(920px, 92vw)',
+        bottom: 28,
+        width: 'min(920px, 80vw)',
         zIndex: 45,
         padding: '16px 22px',
         borderRadius: 16,

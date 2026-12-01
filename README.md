@@ -20,25 +20,52 @@ JetBrains Mono. See [src/styles/tokens.css](src/styles/tokens.css).
 
 ### Run it
 
-**Option A: no install (recommended for college laptops).** Run `npm run build`, copy
-`dist/index.html` to a pen drive and double-click it. It is one self-contained file (fonts
-included), works offline, and needs no server.
+**Option A: the website.** https://conn-pre-app.vercel.app, behind sign-in (see below).
 
-**Option B: from source.**
+**Option B: offline file.** Run `npm run build`, copy `dist/index.html` to a pen drive and
+double-click it. It is one self-contained file (fonts included) that works without internet.
+There is no server behind a local file, so the offline copy has **no sign-in**: treat the file
+itself as confidential.
+
+**Option C: from source.**
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm run build      # regenerates dist/index.html
+cp .env.example .env.local   # then fill in APP_PASSWORD, SESSION_SECRET, RECOVERY_KEY
+npm run dev                  # http://localhost:5173 (sign-in works locally too)
+npm run build                # regenerates dist/
 ```
+
+### Signing in
+
+The site asks for the **password** and a **verification code** built from the current time in
+India (IST, Asia/Kolkata):
+
+| Where | Code format | 23:20 on 01-12-2026 |
+| --- | --- | --- |
+| Sign in | `HHmmDDMM` | `23200112` |
+| Change password (inside the app) | `DDMMHHmm` | `01122320` |
+| Forgot password (sign-in page) | `DDMMHHmm` + the admin's recovery key | `01122320` |
+
+A code is only valid during its own minute. After 5 failed sign-ins from one network the
+sign-in locks for 15 minutes; password reset locks after 3 failures. Change password and Sign
+out are in the controls sidebar and at the top right of the home screen. Changing or resetting
+the password signs out every other device.
 
 **Live:** https://conn-pre-app.vercel.app (redeploys on every push to `main`).
 
 ### Pick a domain
 
 The home screen shows the four domains. Use `←` `→` and `Enter`, click a card, or press `1`–`4`.
-Inside a session, the house button in the control bar (or **All domains** in the scene index)
-returns home. The browser Back button works too.
+Inside a session, **All domains** in the controls sidebar (or in the scene index) returns home. The
+browser Back button works too.
+
+### The controls sidebar
+
+The presenter controls live in a left sidebar that stays **collapsed** until you click the small
+arrow in the bottom-left corner; click it again to close it. Nothing opens on hover or mouse
+movement, so the projected frame stays clean. The sidebar shows where you are (scene, beat) and
+has Back / Next, All domains, Scenes, Replay, Speaker notes, Theme, Shortcuts and Fullscreen.
 
 ### Controls (inside a session)
 
@@ -57,8 +84,7 @@ returns home. The browser Back button works too.
 | `B` or `.` | Black screen; any key brings it back |
 | `H` or `?` | Shortcut help |
 
-Wireless clickers work as-is (they send PgDn / PgUp). The control bar appears when you move the
-mouse and hides itself after a few seconds. The URL tracks your position
+Wireless clickers work as-is (they send PgDn / PgUp). The URL tracks your position
 (`#/pharmacovigilance/case-processing/2`), so a refresh or a crashed tab lands you on the same beat.
 
 Some scenes take more than one click (beats) so you control the reveal. Each click starts that
@@ -91,14 +117,14 @@ rehearsing, not live.
 | 0 | Cover (the whole story strip) | 1 |
 | 1 | Ravi has a fever | 2: bedroom · temperature close-up |
 | 2 | The consultation | 2: walk to the clinic · prescription |
-| 3 | The adverse event | 2: first tablet, clock runs an hour · the rash |
+| 3 | The adverse event | 2: first tablet + the hour timer ("After 1 Hour") · the rash |
 | 4 | Ravi reports it to the doctor | 1 |
-| 5 | Reporter to manufacturer (MAH) | 2: the report form · the report flies to the MAH |
-| 6 | Case creation (police analogy) | 3: police station · drug safety team · side-by-side pairs |
-| 7 | Case processing | 4: four minimum criteria · MedDRA coding · seriousness + causality · submit |
+| 5 | Reporter to manufacturer (MAH) | 2: the report form · the report flies straight to the pharma company |
+| 6 | Case creation (murder-investigation analogy) | 3: police station · drug safety team · side-by-side pairs |
+| 7 | Case processing | 3: four minimum criteria · seriousness + causality · submit |
 | 8 | Live demo: Connectoi Vigil | 2: simulated run · "your turn" (switch to the live tool here) |
 | 9 | Scope of PV | 2: market + reports · who hires |
-| 10 | Roles and salaries (career ladder) | 4: L1–L2 · L3–L4 · L5–L6 · whole ladder + pay hikes |
+| 10 | Pay growth and the career ladder | 4: pay hikes (over the whole ladder) · climb to L2 · L4 · L6 |
 | 11 | AI and the future of PV | 3: what AI takes on · what stays human · closing pull-back |
 
 **Check before each session:** the market size, report count, salary bands and hike ranges in
@@ -163,6 +189,39 @@ The reference implementation is Data Engineering Scene 5 (overview, then zoom in
 pan between them, then back to the overview) and the whole Pharmacovigilance module (a walk across
 the world, a flight to the MAH tower, a dive into a monitor, a climb up the career ladder).
 
+### Sign-in and deployment
+
+All verification happens on the server, in [server/auth.ts](server/auth.ts):
+
+- `api/*.ts` are Vercel functions: `POST /api/login`, `/api/change-password`,
+  `/api/reset-password`, `/api/logout`, `GET /api/session`.
+- [middleware.ts](middleware.ts) (Vercel routing middleware) serves the presentation only to
+  signed-in browsers and redirects everyone else to `/login.html`
+  ([public/login.html](public/login.html)).
+- Codes are computed from the IST minute ([server/ist.ts](server/ist.ts)); a session is an
+  HttpOnly, SameSite=Strict cookie signed with HMAC-SHA256; passwords are stored as PBKDF2
+  hashes; POSTs from other origins are refused; limits are per IP.
+- `npm run dev` mounts the same handlers through a Vite plugin
+  ([server/devServer.ts](server/devServer.ts)), with an in-memory store.
+
+**Before deploying**, set these in Vercel (Project → Settings → Environment Variables), or the
+site will only show the sign-in page:
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_PASSWORD` | initial presenter password |
+| `SESSION_SECRET` | 32+ random characters (see `.env.example` for a generator) |
+| `RECOVERY_KEY` | needed for "Forgot password"; keep it with the admin |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Redis for password changes and shared rate limits. Add the Upstash Redis integration from the Vercel Marketplace (it sets `KV_REST_API_URL` / `KV_REST_API_TOKEN`, which also work) |
+
+Without Redis, sign-in still works with `APP_PASSWORD`, but password change/reset is refused
+and rate limits only apply per server instance.
+
+**About the time-based code:** anyone who knows the format can work out the current code, so it
+works as a shared second secret, not as true two-factor authentication. The password, the
+server-side rate limits and the recovery key carry the real protection. For per-person codes,
+switch to an authenticator app (TOTP) later; the endpoints are already in place.
+
 ### Adding a domain
 
 1. Create `src/modules/<domain>/` exporting a `ModuleDef` (copy the PV folder's shape: a `World`, a
@@ -199,6 +258,11 @@ Components that use the same schedule stay in sync without talking to each other
 ### Writing rules
 
 - One idea per screen element. The headline, a card and a chip should never say the same thing.
+- No typewriter effects. Text lands whole at its cue (`useReveal`, `scheduleFields`), so the
+  presenter never waits on an animation.
+- Nothing reacts to hover. Every interaction is a click or a key.
+- When something moves with the camera (the ladder avatar), give it the same timing and
+  `CAMERA_EASE` as the camera shot so the two travel in lockstep.
 - Don't use `AnimatePresence mode="wait"` or `mode="popLayout"` for anything a click can change:
   they stall when a presenter clicks faster than the exit animation. Use `Swap`, `BeatPanel` or
   absolutely positioned layers.

@@ -5,7 +5,7 @@ import type { LayerProps, SceneDef } from '../../../engine/types';
 import { Box } from '../../../components/kit';
 import { CheckIcon, CrossIcon, DatabaseIcon } from '../../../components/icons';
 import type { Cast } from '../cast';
-import { CASE_ID, DSA, FIR_NO, MEDDRA, MIN_CRITERIA, OFFICER, SAFETY_DBS, SERIOUSNESS } from '../data';
+import { CASE_ID, DSA, FIR_NO, MIN_CRITERIA, OFFICER, SAFETY_DBS, SERIOUSNESS } from '../data';
 import { FLOOR, P } from '../World';
 import { Vigil } from '../Vigil';
 import { ACT2, CAM, EASE, In, Panel, REST, RAVI_HOME_WELL, ReportGlyph, Say, Step } from './shared';
@@ -17,26 +17,27 @@ const withRest = (c: Cast): Cast => ({ ...REST, ravi: RAVI_HOME_WELL, ...c });
 /* ================================================================== */
 
 const POLICE_STEPS = [
-  { title: 'A crime is reported', detail: 'by the person it happened to' },
+  { title: 'A murder is reported', detail: 'by a witness' },
   { title: 'Registered as a case', detail: FIR_NO },
   { title: 'Assigned to an officer', detail: `${OFFICER.name}, ${OFFICER.role}` },
-  { title: 'Investigated', detail: 'questions, evidence, findings' },
+  { title: 'Investigated', detail: 'witnesses, evidence, forensics' },
 ];
 
 const PV_STEPS = [
   { title: 'An adverse event is reported', detail: 'by the doctor, the reporter' },
   { title: 'Logged as an ICSR', detail: 'Individual Case Safety Report' },
   { title: 'Assigned to a DSA', detail: `${DSA.name}, ${DSA.role}` },
-  { title: 'Processed', detail: 'checked, coded, assessed, submitted' },
+  { title: 'Processed', detail: 'checked, assessed, submitted' },
 ];
 
 const STEP_T = [1.2, 2.3, 3.4, 4.5];
 
+/** [pharmacovigilance, police]: left to right, the same order as the two buildings on screen */
 const PAIRS = [
-  ['Crime', 'Adverse event'],
-  ['FIR (case number)', 'ICSR (case ID)'],
-  ['Police officer', 'Drug Safety Associate'],
-  ['Investigation', 'Case processing'],
+  ['Adverse event', 'Murder'],
+  ['ICSR (case ID)', 'FIR (case number)'],
+  ['Drug Safety Associate', 'Investigating officer'],
+  ['Case processing', 'Investigation'],
 ];
 
 function StepsPanel({ label, steps, tone }: { label: string; steps: typeof POLICE_STEPS; tone: string }) {
@@ -60,12 +61,12 @@ function PairsCard() {
       <In t={1.6}>
         <div className="card" style={{ padding: '22px 40px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 70px 1fr', alignItems: 'center', rowGap: 6 }}>
-            <div className="label" style={{ fontSize: 17, color: 'var(--blue)' }}>
-              Police
-            </div>
-            <div />
             <div className="label green" style={{ fontSize: 17 }}>
               Pharmacovigilance
+            </div>
+            <div />
+            <div className="label" style={{ fontSize: 17, color: 'var(--blue)' }}>
+              Police
             </div>
             {PAIRS.map(([a, b], i) => (
               <motion.div key={a} style={{ display: 'contents' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.0 + i * 0.35, duration: 0.5 }}>
@@ -89,7 +90,7 @@ function CaseFolder() {
     <motion.div
       style={{ position: 'absolute', left: 0, top: 0, width: 64, height: 46, marginLeft: -32, marginTop: -23, borderRadius: 6, background: 'var(--amber)', boxShadow: '0 6px 16px #0007' }}
       initial={{ x: P.caseBoard.x, y: P.caseBoard.y, opacity: 0, scale: 0.6 }}
-      animate={{ x: [P.caseBoard.x, P.caseBoard.x, 5600], y: [P.caseBoard.y, P.caseBoard.y, 742], opacity: 1, scale: 1 }}
+      animate={{ x: [P.caseBoard.x, P.caseBoard.x, P.officer.x - 60], y: [P.caseBoard.y, P.caseBoard.y, 742], opacity: 1, scale: 1 }}
       transition={{
         x: { delay: STEP_T[1], duration: STEP_T[2] - STEP_T[1] + 0.6, times: [0, 0.6, 1], ease: 'easeInOut' },
         y: { delay: STEP_T[1], duration: STEP_T[2] - STEP_T[1] + 0.6, times: [0, 0.6, 1], ease: 'easeInOut' },
@@ -140,8 +141,8 @@ function PoliceWorld({ beat }: LayerProps) {
   if (beat === 0)
     return (
       <>
-        <Say x={P.citizen.x} y={FLOOR - 300} at={STEP_T[0]} width={320}>
-          My phone was stolen!
+        <Say x={P.citizen.x} y={FLOOR - 300} at={STEP_T[0]} ax={0.85} width={340}>
+          There’s been a murder on our street!
         </Say>
         <CaseFolder />
         <Magnifier x={P.officer.x + 70} y={FLOOR - 250} at={STEP_T[3]} />
@@ -163,11 +164,11 @@ export const caseCreation: SceneDef<Cast> = {
   act: ACT2,
   title: 'Case creation (police analogy)',
   beats: 3,
-  headline: ['Think of how police handle a crime.', 'A safety report is handled the same way.', 'Same process, different words.'],
+  headline: ['Think of how police handle a murder case.', 'A safety report is handled the same way.', 'Same process, different words.'],
   notes: [
-    'A citizen reports a stolen phone. The station registers it as a case with an FIR number and assigns it to an officer, who investigates.',
+    'A witness reports a murder. The station registers it as a case with an FIR number and assigns it to an investigating officer, who questions witnesses, collects evidence and works with forensics until he can say what happened.',
     'Inside the drug company, the doctor’s report lands in the safety team’s queue. It is logged as an Individual Case Safety Report, an ICSR, with its own case ID, and assigned to Priya, a Drug Safety Associate. She will investigate it like an officer.',
-    'Read the pairs. Crime = adverse event. FIR = ICSR. Officer = DSA. Investigation = case processing. Next we watch Priya investigate.',
+    'Read the pairs. Adverse event = murder. ICSR = FIR. DSA = investigating officer. Case processing = investigation. Like a detective, the DSA has to establish what happened and whether the suspect, the drug, is responsible. Next we watch Priya investigate.',
   ],
   cast: (beat) =>
     withRest({
@@ -239,59 +240,6 @@ function CriterionRow({ i, k, v }: { i: number; k: string; v: string }) {
         <div style={{ fontSize: 26, fontWeight: 650 }}>{v}</div>
       </div>
     </div>
-  );
-}
-
-function Coding() {
-  return (
-    <Panel x={COL.x} y={230} w={COL.w}>
-      <div className="label" style={{ fontSize: 17 }}>
-        MedDRA coding
-      </div>
-      <In t={0.8} style={{ marginTop: 16 }}>
-        <div className="mono" style={{ fontSize: 22, color: 'var(--ink-3)' }}>
-          Reported as
-        </div>
-        <div style={{ fontSize: 30, fontWeight: 650, marginTop: 4 }}>“Rash on both arms and face”</div>
-      </In>
-      <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {/* SOC at the top, LLT at the bottom; it fills in bottom-up, the way a term is coded */}
-        {MEDDRA.map((m, i) => {
-          const pt = m.level === 'PT';
-          return (
-            <In key={m.level} t={1.6 + (MEDDRA.length - 1 - i) * 0.35} dy={10}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 16,
-                  padding: '10px 16px',
-                  marginLeft: i * 22,
-                  borderRadius: 12,
-                  background: pt ? 'var(--green-dim)' : 'var(--surface-2)',
-                  border: `1px solid ${pt ? 'var(--green)' : 'var(--rule-soft)'}`,
-                }}
-              >
-                <span className="mono" style={{ width: 62, fontSize: 18, fontWeight: 700, color: pt ? 'var(--green-3)' : 'var(--ink-3)' }}>
-                  {m.level}
-                </span>
-                <span style={{ flex: 1, fontSize: 23, fontWeight: pt ? 700 : 500 }}>{m.term}</span>
-                {m.code && (
-                  <span className="mono tnum" style={{ fontSize: 18, color: 'var(--ink-2)' }}>
-                    {m.code}
-                  </span>
-                )}
-              </div>
-            </In>
-          );
-        })}
-      </div>
-      <In t={3.8} style={{ marginTop: 18 }}>
-        <span className="chip" style={{ fontSize: 18 }}>
-          Taken for “fever” → PT Pyrexia · 10037660
-        </span>
-      </In>
-    </Panel>
   );
 }
 
@@ -407,31 +355,27 @@ export const processing: SceneDef<Cast> = {
   number: 7,
   act: ACT2,
   title: 'Case processing',
-  beats: 4,
-  headline: ['First: is this a valid case?', 'Next: enter the data and code it.', 'Is it serious? Did the drug cause it?', 'Last: submit it to the safety database.'],
+  beats: 3,
+  headline: ['First: is this a valid case?', 'Is it serious? Did the drug cause it?', 'Last: submit it to the safety database.'],
   notes: [
-    'Priya reads the source document and looks for the four minimum criteria: an identifiable patient, an identifiable reporter, a suspect drug and an adverse event. Without all four, it is not a valid case yet; she would follow up.',
-    'She enters the case and codes the reported words into MedDRA, the standard medical dictionary. “Rash on both arms and face” becomes the Preferred Term Rash, under Skin and subcutaneous tissue disorders. The indication, fever, becomes Pyrexia.',
+    'Priya reads the source document and looks for the four minimum criteria: an identifiable patient, an identifiable reporter, a suspect drug and an adverse event. Without all four, it is not a valid case yet; she would follow up. Then she enters the case into the system.',
     'Triage and assessment. None of the six seriousness criteria apply, so it is non-serious. For causality, the timing fits, but a viral fever can also cause a rash, so on the WHO-UMC scale it is “possible”.',
     'She submits the case into the company’s safety database. Name the common ones: Oracle Argus Safety, ArisGlobal LifeSphere Safety, Veeva Vault Safety. From there it can be reported to regulators.',
   ],
   cast: (beat) =>
     withRest({
       camera: CAM.desk,
-      dsa: { ...REST.dsa, pose: beat % 2 === 0 ? 'think' : 'point', mood: beat === 3 ? 'grin' : 'happy' },
+      dsa: { ...REST.dsa, pose: beat === 2 ? 'point' : 'think', mood: beat === 2 ? 'grin' : 'happy' },
     }),
   Layer: ({ beat }) => (
     <>
       <BeatPanel show={beat === 0} id="criteria">
         <Criteria />
       </BeatPanel>
-      <BeatPanel show={beat === 1} id="coding">
-        <Coding />
-      </BeatPanel>
-      <BeatPanel show={beat === 2} id="assess">
+      <BeatPanel show={beat === 1} id="assess">
         <Assessment />
       </BeatPanel>
-      <BeatPanel show={beat === 3} id="submit">
+      <BeatPanel show={beat === 2} id="submit">
         <Submit />
       </BeatPanel>
     </>

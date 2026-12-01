@@ -51,10 +51,6 @@ button {
   overflow: hidden;
 }
 
-.viewport.hide-cursor {
-  cursor: none;
-}
-
 .canvas {
   position: absolute;
   left: 50%;
@@ -175,23 +171,142 @@ button {
 
 /* ---------- Presenter chrome (outside the canvas) ---------- */
 
-.controls {
+/* Presenter sidebar: click-only (no hover states anywhere in the chrome). */
+.sidebar {
   position: fixed;
-  left: 50%;
-  bottom: 22px;
-  transform: translateX(-50%);
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 290px;
+  z-index: 55;
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bg-2) 86%, transparent);
-  border: 1px solid var(--rule);
+  flex-direction: column;
+  gap: 22px;
+  padding: 28px 22px 84px;
+  background: color-mix(in srgb, var(--bg-2) 94%, transparent);
+  border-right: 1px solid var(--rule);
   backdrop-filter: blur(14px);
-  box-shadow: 0 20px 50px -20px #000a;
-  z-index: 50;
+  box-shadow: 20px 0 50px -30px #000c;
   font-family: var(--font-mono);
   user-select: none;
+  overflow-y: auto;
+}
+
+.side-status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.side-scene {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.side-sub {
+  font-size: 13px;
+  color: var(--ink-3);
+  line-height: 1.4;
+}
+
+.side-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.side-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule-soft);
+}
+
+.side-btn {
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-align: left;
+}
+
+.side-nav .side-btn {
+  justify-content: center;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.side-btn.primary {
+  background: var(--green);
+  color: var(--on-green);
+  font-weight: 600;
+}
+
+.side-btn.on {
+  background: var(--green-ghost);
+  color: var(--ink);
+}
+
+.side-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.side-btn:focus-visible,
+.sidebar-toggle:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.side-label {
+  flex: 1;
+}
+
+.side-nav .side-label {
+  flex: none;
+}
+
+.side-btn kbd {
+  font-size: 11px;
+  padding: 2px 6px;
+  min-width: 22px;
+}
+
+/* the only always-visible chrome: a small arrow in the bottom-left corner */
+.sidebar-toggle {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 56;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--bg-2) 80%, transparent);
+  color: var(--ink-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.sidebar-toggle.open {
+  color: var(--ink);
+  background: var(--surface-2);
 }
 
 .ctl {
@@ -212,11 +327,6 @@ button {
   transition: background 0.2s, color 0.2s;
 }
 
-.ctl:hover {
-  background: var(--surface-3);
-  color: var(--ink);
-}
-
 .ctl:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 2px;
@@ -228,36 +338,9 @@ button {
   font-weight: 600;
 }
 
-.ctl.primary:hover {
-  background: var(--green-2);
-  color: var(--on-green);
-}
-
 .ctl:disabled {
   opacity: 0.35;
   cursor: default;
-}
-
-.ctl-status {
-  padding: 0 14px;
-  color: var(--ink-2);
-  font-size: 14px;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  min-width: 210px;
-  text-align: center;
-}
-
-.ctl-status b {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.ctl-sep {
-  width: 1px;
-  height: 24px;
-  background: var(--rule);
-  margin: 0 4px;
 }
 
 .progress {
@@ -285,6 +368,91 @@ button {
   inset: 0;
   background: var(--green);
   transform-origin: left;
+}
+
+/* account: change password dialog + hub links */
+.acct-card {
+  width: min(520px, 92vw);
+  margin: 9vh auto;
+  padding: 30px 32px;
+  display: flex;
+  flex-direction: column;
+}
+
+.acct-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.acct-field span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.acct-field input {
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--rule);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 500 17px var(--font-display);
+  outline: none;
+}
+
+.acct-field input:focus {
+  border-color: var(--green);
+}
+
+.acct-field input.acct-code {
+  font-family: var(--font-mono);
+  letter-spacing: 0.3em;
+}
+
+.acct-submit {
+  margin-top: 24px;
+  height: 50px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--green);
+  color: var(--on-green);
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.acct-submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.acct-msg {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.45;
+  background: var(--red-dim);
+  color: var(--red);
+}
+
+.acct-msg.ok {
+  background: var(--green-dim);
+  color: var(--ink);
+}
+
+.hub-account {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+  display: flex;
+  gap: 6px;
 }
 
 .overlay {

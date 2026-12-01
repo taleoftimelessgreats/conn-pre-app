@@ -1,15 +1,14 @@
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useAt, useCountUp } from '../../../engine/clock';
 import { BeatPanel } from '../../../engine/pan';
 import type { LayerProps, SceneDef } from '../../../engine/types';
 import { Box, Reveal } from '../../../components/kit';
 import { AlertIcon } from '../../../components/icons';
-import { Swap } from '../../../components/Swap';
 import { Wordmark } from '../../../components/Wordmark';
 import type { Cast } from '../cast';
 import { REPORT_FIELDS, RX, TEMP_F } from '../data';
 import { FLOOR, P } from '../World';
-import { ACT1, CAM, EASE, In, Panel, RAVI_BED, RAVI_CLINIC, REST, ReportGlyph, Say, Tag, TypedLine, arc } from './shared';
+import { ACT1, CAM, EASE, In, Panel, RAVI_BED, RAVI_CLINIC, REST, RecordLine, ReportGlyph, Say, Tag, arc } from './shared';
 
 const withRest = (c: Cast): Cast => ({ ...REST, ...c });
 
@@ -87,10 +86,10 @@ function IntroLayer({ beat }: LayerProps) {
     <>
       <BeatPanel show={beat === 0} id="record">
         <Panel y={330}>
-          <TypedLine k="age" v="28" t={2.4} size={24} kw={250} />
-          <TypedLine k="works_as" v="Accountant" t={2.7} size={24} kw={250} />
-          <TypedLine k="lives_in" v="Kukatpally, Hyderabad" t={3.2} size={24} kw={250} />
-          <TypedLine k="since_last_night" v="fever, chills" t={4.1} size={24} kw={250} tone="var(--red)" />
+          <RecordLine k="age" v="28" t={2.2} size={24} kw={250} />
+          <RecordLine k="works_as" v="Accountant" t={2.35} size={24} kw={250} />
+          <RecordLine k="lives_in" v="Kukatpally, Hyderabad" t={2.5} size={24} kw={250} />
+          <RecordLine k="since_last_night" v="fever, chills" t={2.65} size={24} kw={250} tone="var(--red)" />
         </Panel>
       </BeatPanel>
       <BeatPanel show={beat === 1} id="temp">
@@ -216,7 +215,9 @@ export const consultation: SceneDef<Cast> = {
 const WALK_HOME = { delay: 0.3, dur: 2.8 };
 const DOSE_AT = 3.4;
 const HOUR_AT = 4.6;
-const HOUR_DUR = 2.2;
+const HOUR_DUR = 3.0;
+/** ease-out cubic: the hands and the digital time slow down together as the hour completes */
+const HOUR_EASE = [0.33, 1, 0.68, 1] as const;
 
 function Pill() {
   const mouth = { x: P.homeStand.x, y: FLOOR - 412 };
@@ -237,12 +238,11 @@ function Pill() {
 /** Covers the static wall clock and runs the hands from 1:00 to 2:00. */
 function ClockHour() {
   const { x, y } = P.clock;
-  const later = useAt(HOUR_AT + HOUR_DUR);
   const hand = (len: number, w: number, from: number, to: number, color: string) => (
     <motion.div
       initial={{ rotate: from }}
       animate={{ rotate: to }}
-      transition={{ delay: HOUR_AT, duration: HOUR_DUR, ease: 'easeInOut' }}
+      transition={{ delay: HOUR_AT, duration: HOUR_DUR, ease: HOUR_EASE }}
       style={{ position: 'absolute', left: x - w / 2, top: y - len, width: w, height: len, borderRadius: w, background: color, originX: 0.5, originY: 1 }}
     />
   );
@@ -257,10 +257,71 @@ function ClockHour() {
       {hand(30, 7, 30, 60, 'var(--ink)')}
       {hand(44, 4, 0, 360, 'var(--ink)')}
       <div style={{ position: 'absolute', left: x - 6, top: y - 6, width: 12, height: 12, borderRadius: 6, background: 'var(--green)' }} />
-      <Tag x={x} y={y + 76} ay={0} at={DOSE_AT} tone={later ? 'red' : ''}>
-        <Swap k={later ? 'b' : 'a'}>{later ? '2:00 PM' : '1:00 PM'}</Swap>
-      </Tag>
     </>
+  );
+}
+
+/** The highlighted on-screen timer: a large clock and digital time, then "After 1 Hour". */
+function TimerCard() {
+  const mins = Math.round(useCountUp(60, HOUR_AT, HOUR_DUR, 0));
+  const done = useAt(HOUR_AT + HOUR_DUR);
+  const time = `${mins >= 60 ? 2 : 1}:${String(mins % 60).padStart(2, '0')} PM`;
+  const R = 120;
+  const hand = (len: number, w: number, from: number, to: number) => (
+    <motion.div
+      initial={{ rotate: from }}
+      animate={{ rotate: to }}
+      transition={{ delay: HOUR_AT, duration: HOUR_DUR, ease: HOUR_EASE }}
+      style={{ position: 'absolute', left: R - w / 2, top: R - len, width: w, height: len, borderRadius: w, background: 'var(--ink)', originX: 0.5, originY: 1 }}
+    />
+  );
+  return (
+    <Box x={1180} y={240} w={644}>
+      <In t={DOSE_AT + 0.6}>
+        <div
+          className="card"
+          style={{
+            padding: '34px 36px 30px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            borderColor: done ? 'var(--amber)' : 'var(--rule)',
+            boxShadow: done ? '0 0 0 8px var(--amber-dim), var(--shadow)' : 'var(--shadow)',
+            transition: 'border-color 0.4s, box-shadow 0.4s',
+          }}
+        >
+          <div style={{ position: 'relative', width: R * 2, height: R * 2 }}>
+            <svg width={R * 2} height={R * 2} viewBox={`${-R} ${-R} ${R * 2} ${R * 2}`} style={{ position: 'absolute', inset: 0 }}>
+              <circle r={R - 6} fill="var(--bg-2)" stroke={done ? 'var(--amber)' : 'var(--rule)'} strokeWidth={8} style={{ transition: 'stroke 0.4s' }} />
+              {Array.from({ length: 12 }).map((_, i) => (
+                <rect key={i} x={-3} y={-(R - 22)} width={6} height={i % 3 ? 12 : 22} rx={3} fill="var(--ink-3)" transform={`rotate(${i * 30})`} />
+              ))}
+            </svg>
+            {hand(56, 12, 30, 60)}
+            {hand(86, 7, 0, 360)}
+            <div style={{ position: 'absolute', left: R - 10, top: R - 10, width: 20, height: 20, borderRadius: 10, background: 'var(--green)' }} />
+          </div>
+          <div className="tnum" style={{ fontSize: 96, fontWeight: 760, letterSpacing: '-0.03em', lineHeight: 1, marginTop: 26 }}>
+            {time}
+          </div>
+          <div style={{ height: 70, marginTop: 14, display: 'flex', alignItems: 'center' }}>
+            <AnimatePresence>
+              {done && (
+                <motion.div
+                  key="after"
+                  initial={{ opacity: 0, y: 14, scale: 0.9 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 320, damping: 20 }}
+                  style={{ fontSize: 50, fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--amber)' }}
+                >
+                  After 1 Hour
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </In>
+    </Box>
   );
 }
 
@@ -291,7 +352,7 @@ export const adverse: SceneDef<Cast> = {
   beats: 2,
   headline: ['Back home, he takes the first tablet.', 'An hour later: a rash.'],
   notes: [
-    'Ravi walks home and takes his first paracetamol at 1 PM. Watch the clock run forward one hour.',
+    'Ravi walks home and takes his first paracetamol at 1 PM. Watch the timer run forward one hour.',
     'Red spots on his face and arms. Something unwanted happened after a medicine: that is an adverse event. We do not know yet if paracetamol caused it, and we do not need to know to report it.',
   ],
   cast: (beat) =>
@@ -302,6 +363,10 @@ export const adverse: SceneDef<Cast> = {
         })
       : withRest({ camera: CAM.homeStand, ravi: { x: P.homeStand.x, y: FLOOR, rash: true, mood: 'surprised' } }),
   Layer: ({ beat }) => (
+    <>
+    <BeatPanel show={beat === 0} id="timer">
+      <TimerCard />
+    </BeatPanel>
     <BeatPanel show={beat === 1} id="def">
       <Panel y={300}>
         <div className="label" style={{ fontSize: 18, color: 'var(--red)' }}>
@@ -317,6 +382,7 @@ export const adverse: SceneDef<Cast> = {
         </In>
       </Panel>
     </BeatPanel>
+    </>
   ),
   WorldLayer: ({ beat }) =>
     beat === 0 ? (
@@ -384,21 +450,18 @@ export const reporting: SceneDef<Cast> = {
 /* ================================================================== */
 
 const FLY = { at: 1.8, dur: 2.2 };
-const FLIGHT = arc({ x: P.clinicDesk.x, y: 640 }, { x: 5400, y: -760 }, { x: 6660, y: 560 });
+const FLIGHT = arc({ x: P.clinicDesk.x, y: 640 }, { x: 4720, y: -320 }, { x: P.monitor.x0 + 20, y: 560 });
 
 function ReportForm() {
-  let t = 0.8;
   return (
     <Panel x={1150} y={220} w={674}>
       <div className="label" style={{ fontSize: 17 }}>
         Suspected adverse drug reaction
       </div>
       <div style={{ height: 1, background: 'var(--rule)', margin: '16px 0 8px' }} />
-      {REPORT_FIELDS.map((f) => {
-        const at = t;
-        t += 0.25 + f.v.length / 34;
-        return <TypedLine key={f.k} k={f.k} v={f.v} t={at} cps={34} size={22} kw={180} />;
-      })}
+      {REPORT_FIELDS.map((f, i) => (
+        <RecordLine key={f.k} k={f.k} v={f.v} t={0.6 + i * 0.12} size={22} kw={180} />
+      ))}
     </Panel>
   );
 }
@@ -444,10 +507,10 @@ function ReportFlight() {
           <ReportGlyph size={48} />
         </div>
       </motion.div>
-      <Tag x={P.clinicDesk.x} y={40} at={1.2}>
+      <Tag x={P.clinicDesk.x} y={70} at={1.2}>
         Reporter
       </Tag>
-      <Tag x={(P.mah.x0 + P.mah.x1) / 2} y={30} at={FLY.at + FLY.dur}>
+      <Tag x={(P.mah.x0 + P.mah.x1) / 2} y={60} at={FLY.at + FLY.dur}>
         MAH
       </Tag>
     </>

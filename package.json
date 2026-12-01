@@ -6,13 +6,14 @@
   "description": "Presenter-controlled motion-graphics story modules for Connectoi college demos.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.1.1",
     "@fontsource-variable/jetbrains-mono": "^5.1.1",
+    "@vercel/functions": "^2.2.13",
     "framer-motion": "^11.15.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
@@ -21,6 +22,7 @@
     "csstype": "$csstype"
   },
   "devDependencies": {
+    "@types/node": "^22.20.7",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",

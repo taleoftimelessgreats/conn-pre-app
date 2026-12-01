@@ -90,3 +90,29 @@ export const IconHome = () => (
     <path d="M10 20v-6h4v6" />
   </svg>
 );
+
+export const IconChevronRight = () => (
+  <svg {...base}>
+    <path d="M9 5l7 7-7 7" />
+  </svg>
+);
+
+export const IconChevronLeft = () => (
+  <svg {...base}>
+    <path d="M15 5l-7 7 7 7" />
+  </svg>
+);
+
+export const IconKey = () => (
+  <svg {...base}>
+    <circle cx="8" cy="15" r="4" />
+    <path d="M11 12l9-9M17 6l3 3M15 8l2 2" />
+  </svg>
+);
+
+export const IconLogout = () => (
+  <svg {...base}>
+    <path d="M10 4H5v16h5" />
+    <path d="M15 8l4 4-4 4M19 12H9" />
+  </svg>
+);

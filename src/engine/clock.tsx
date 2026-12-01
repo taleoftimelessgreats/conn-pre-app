@@ -1,10 +1,10 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 /**
  * The beat clock. Every time the presenter lands on a beat (or replays), t0 resets.
  * Anything time-based (typing, counters, row inserts, status cycles) derives its
  * state from "seconds since this beat started". Two components that read the same
- * schedule stay in sync without talking to each other: the phone's typing and the
+ * schedule stay in sync without talking to each other: the phone's form and the
  * live payload card in Scene 9, the status pipeline and the table cell in Scene 13.
  */
 interface Clock {
@@ -94,34 +94,14 @@ export function useCue(times: number[]): number {
   return idx;
 }
 
-/** Typewriter: the visible prefix of `text`, starting at `start` seconds, `cps` chars/sec. */
-export function useTyped(text: string, start: number, cps = 16): { value: string; done: boolean; active: boolean } {
-  const { t0 } = useClock();
-  const calc = () => {
-    const s = now(t0) - start;
-    const n = s <= 0 ? 0 : Math.min(text.length, Math.floor(s * cps));
-    return n;
-  };
-  const [n, setN] = useState(calc);
-  const ref = useRef(n);
-  useEffect(() => {
-    let raf = 0;
-    const loop = () => {
-      const v = calc();
-      if (v !== ref.current) {
-        ref.current = v;
-        setN(v);
-      }
-      if (v < text.length) raf = requestAnimationFrame(loop);
-    };
-    ref.current = calc();
-    setN(ref.current);
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t0, text, start, cps]);
-  const s = now(t0) - start;
-  return { value: text.slice(0, n), done: n >= text.length, active: s > 0 && n < text.length };
+/**
+ * Text that appears whole at `start` seconds into the beat. There is deliberately
+ * no typewriter effect anywhere: presenters asked for content to land instantly so
+ * the explanation never waits on an animation.
+ */
+export function useReveal(text: string, start: number): { value: string; shown: boolean } {
+  const shown = useAt(start);
+  return { value: shown ? text : '', shown };
 }
 
 const easeOutCubic = (x: number) => 1 - Math.pow(1 - x, 3);
@@ -147,31 +127,17 @@ export function useCountUp(to: number, start = 0, duration = 2, from = 0): numbe
   return v;
 }
 
-export interface TypingField {
+export interface FieldSlot {
   key: string;
   text: string;
-  /** extra pause after this field finishes */
-  pause?: number;
-  /** instant fields (select chips) take this long instead of typing */
-  tapDuration?: number;
+  /** when the field fills in */
+  at: number;
 }
 
-export interface TypingSlot {
-  key: string;
-  text: string;
-  start: number;
-  end: number;
-  instant: boolean;
-}
-
-/** Lays fields out on a shared timeline so several components can type them in sync. */
-export function scheduleTyping(fields: TypingField[], startAt: number, cps: number, gap = 0.35): TypingSlot[] {
-  let t = startAt;
-  return fields.map((f) => {
-    const instant = f.tapDuration !== undefined;
-    const dur = instant ? f.tapDuration! : f.text.length / cps;
-    const slot = { key: f.key, text: f.text, start: t, end: t + dur, instant };
-    t += dur + gap + (f.pause ?? 0);
-    return slot;
-  });
+/**
+ * Lays form fields out on a shared timeline (a quick stagger, no typing) so several
+ * components can fill the same fields in sync, e.g. the phone and the payload card.
+ */
+export function scheduleFields(fields: { key: string; text: string }[], startAt: number, step = 0.3): FieldSlot[] {
+  return fields.map((f, i) => ({ key: f.key, text: f.text, at: startAt + i * step }));
 }

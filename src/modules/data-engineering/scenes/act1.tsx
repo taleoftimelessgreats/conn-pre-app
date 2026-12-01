@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ReactNode } from 'react';
-import { useAt, useCountUp, useCue, useTyped } from '../../../engine/clock';
+import { useAt, useCountUp, useCue } from '../../../engine/clock';
 import type { LayerProps, SceneDef } from '../../../engine/types';
 import { Wordmark } from '../../../components/Wordmark';
 import {
@@ -126,15 +126,11 @@ function Skyline() {
 }
 
 function ProfileLine({ k, v, t, tone }: { k: string; v: string; t: number; tone?: string }) {
-  const typed = useTyped(v, t, 24);
-  const on = useAt(t - 0.15);
+  const on = useAt(t);
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: on ? 1 : 0 }} className="mono" style={{ fontSize: 28, lineHeight: 1.75, display: 'flex' }}>
+    <motion.div initial={{ opacity: 0, x: -12 }} animate={{ opacity: on ? 1 : 0, x: on ? 0 : -12 }} transition={{ duration: 0.4, ease: EASE }} className="mono" style={{ fontSize: 28, lineHeight: 1.75, display: 'flex' }}>
       <span style={{ color: 'var(--ink-3)', width: 170, flex: 'none' }}>{k}</span>
-      <span style={{ color: tone ?? 'var(--ink)' }}>
-        {typed.value}
-        {typed.active && <span style={{ display: 'inline-block', width: 14, height: 28, background: 'var(--green)', verticalAlign: '-4px', marginLeft: 2 }} />}
-      </span>
+      <span style={{ color: tone ?? 'var(--ink)' }}>{v}</span>
     </motion.div>
   );
 }
@@ -145,10 +141,10 @@ function IntroLayer() {
     <Box x={980} y={330} w={840}>
       <Reveal t={0.4}>
         <div className="card" style={{ padding: '30px 36px' }}>
-          <ProfileLine k="degree" v="B.Tech, Computer Science" t={1.0} />
-          <ProfileLine k="class_of" v="2025" t={1.9} />
-          <ProfileLine k="home" v="Jubilee Hills, Hyderabad" t={2.2} />
-          <ProfileLine k="status" v="looking_for_first_job" t={3.1} tone="var(--green)" />
+          <ProfileLine k="degree" v="B.Tech, Computer Science" t={0.6} />
+          <ProfileLine k="class_of" v="2025" t={0.75} />
+          <ProfileLine k="home" v="Jubilee Hills, Hyderabad" t={0.9} />
+          <ProfileLine k="status" v="looking_for_first_job" t={1.05} tone="var(--green)" />
         </div>
       </Reveal>
     </Box>

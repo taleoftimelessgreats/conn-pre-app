@@ -124,8 +124,8 @@ export const KIRAN_FORM = [
   { key: 'referral_code', label: 'Referral code (optional)', text: 'ARJUN50' },
 ] as const;
 
-/** Scene 9 beat 2: typing schedule shared by the phone form and the payload card. */
-export const SIGNUP_TYPING = { startAt: 0.8, cps: 15, gap: 0.3 };
+/** Scene 9 beat 2: when the form fields fill in, shared by the phone and the payload card. */
+export const SIGNUP_FIELDS = { startAt: 0.8, step: 0.45 };
 
 export const PAYLOAD_VALUE: Record<string, string> = {
   full_name: 'Kiran Kumar',

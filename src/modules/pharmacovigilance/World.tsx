@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
  * The story walks and pans through it; nothing is ever a separate screen.
  *
  *   HOME 0–1920 · STREET 1920–2880 · CLINIC 2880–4800 · CITY 4800–8000
- *   (police station, MAH headquarters with its drug safety floor)
+ *   (the MAH headquarters right after the clinic, so the report flies straight
+ *   to it; the police station for the Scene 6 analogy sits beyond the MAH)
  *   INDUSTRY 8000–10000 · LADDER 10000–12000 (tall) · AI LAB 12000–14000
  *
  * Ground level is y = 900 everywhere. Rooms are drawn as cutaways.
@@ -28,15 +29,15 @@ export const P = {
   doctor: { x: 4120, y: FLOOR },
   clinicDesk: { x: 4050, y: 690 },
   // city
-  policeRoom: { x0: 5040, x1: 5860, y0: 470, y1: FLOOR },
-  citizen: { x: 5300, y: FLOOR },
-  officer: { x: 5660, y: FLOOR },
-  caseBoard: { x: 5470, y: 585 },
-  mah: { x0: 6300, x1: 7700, y0: 80, y1: FLOOR },
-  safetyFloor: { x0: 6340, x1: 7660, y0: 380, y1: 760 },
-  dsa: { x: 6560, y: 760 },
-  monitor: { x0: 6700, y0: 516, x1: 6892, y1: 624 },
-  inbox: { x: 6925, y: 640 },
+  mah: { x0: 5000, x1: 6400, y0: 80, y1: FLOOR },
+  safetyFloor: { x0: 5040, x1: 6360, y0: 380, y1: 760 },
+  dsa: { x: 5260, y: 760 },
+  monitor: { x0: 5400, y0: 516, x1: 5592, y1: 624 },
+  inbox: { x: 5625, y: 640 },
+  policeRoom: { x0: 6740, x1: 7560, y0: 470, y1: FLOOR },
+  citizen: { x: 7000, y: FLOOR },
+  officer: { x: 7360, y: FLOOR },
+  caseBoard: { x: 7170, y: 585 },
   // ladder
   ladderX: 10500,
   levels: [900, 480, 60, -360, -780, -1200],
@@ -243,16 +244,21 @@ function PoliceStation() {
       <rect x={(r.x0 + r.x1) / 2 - 60} y={330} width={56} height={22} rx={6} fill="var(--blue)" />
       <rect x={(r.x0 + r.x1) / 2 + 4} y={330} width={56} height={22} rx={6} fill="var(--red)" />
       <Room x0={r.x0} x1={r.x1} y0={r.y0}>
-        {/* case board */}
-        <rect x={5380} y={520} width={180} height={130} rx={6} fill={S.wall2} stroke={S.line} strokeWidth={4} />
-        <rect x={5396} y={536} width={60} height={44} rx={3} fill="var(--amber-dim)" />
-        <rect x={5470} y={540} width={70} height={10} rx={3} fill={S.line} />
-        <rect x={5470} y={560} width={50} height={10} rx={3} fill={S.line} />
-        <rect x={5396} y={596} width={148} height={10} rx={3} fill={S.line} />
-        {/* counter on the left, officer desk top on the right (front panel is foreground) */}
-        <rect x={5060} y={740} width={150} height={160} rx={6} fill={S.furn} />
-        <rect x={5520} y={760} width={300} height={16} rx={4} fill={S.furn} />
-        <rect x={5560} y={724} width={70} height={36} rx={3} fill="var(--amber-dim)" stroke="var(--amber)" strokeWidth={2} />
+        <g transform={`translate(${r.x0 - 5040} 0)`}>
+          {/* murder board: photos joined by red string */}
+          <rect x={5380} y={520} width={180} height={130} rx={6} fill={S.wall2} stroke={S.line} strokeWidth={4} />
+          <rect x={5394} y={532} width={44} height={38} rx={3} fill="var(--amber-dim)" />
+          <rect x={5500} y={536} width={44} height={38} rx={3} fill="var(--blue-dim)" />
+          <rect x={5446} y={596} width={44} height={38} rx={3} fill="var(--surface-3)" />
+          <path d="M5416 551 L5468 615 L5522 555 L5416 551" fill="none" stroke="var(--red)" strokeWidth={3} />
+          {[5416, 5522, 5468].map((x, i) => (
+            <circle key={x} cx={x} cy={[551, 555, 615][i]} r={5} fill="var(--red)" />
+          ))}
+          {/* counter on the left, officer desk top on the right (front panel is foreground) */}
+          <rect x={5060} y={740} width={150} height={160} rx={6} fill={S.furn} />
+          <rect x={5520} y={760} width={300} height={16} rx={4} fill={S.furn} />
+          <rect x={5560} y={724} width={70} height={36} rx={3} fill="var(--amber-dim)" stroke="var(--amber)" strokeWidth={2} />
+        </g>
       </Room>
     </g>
   );
@@ -272,7 +278,7 @@ function MahTower() {
         <rect x={0} y={-16} width={30} height={32} rx={0} fill="var(--green-3)" opacity={0.6} />
       </g>
       <text x={m.x0 + 124} y={136} style={mono(32, 800, 'var(--ink)', '0.18em')}>
-        PHARMA CO.
+        PHARMA COMPANY
       </text>
       {/* upper floors */}
       {[0, 1, 2, 3].map((r) =>
@@ -282,34 +288,37 @@ function MahTower() {
       )}
       {/* drug safety floor (cutaway) */}
       <Room x0={f.x0} x1={f.x1} y0={f.y0} y1={f.y1}>
-        <text x={7080} y={448} style={mono(22, 700, 'var(--green)', '0.22em')}>
-          DRUG SAFETY TEAM
-        </text>
-        {/* Priya's desk + monitor facing us */}
-        <rect x={6640} y={650} width={330} height={16} rx={4} fill={S.furn} />
-        <rect x={6656} y={666} width={12} height={94} fill={S.furn} />
-        <rect x={6940} y={666} width={12} height={94} fill={S.furn} />
+        <g transform={`translate(${m.x0 - 6300} 0)`}>
+          <text x={7080} y={448} style={mono(22, 700, 'var(--green)', '0.22em')}>
+            DRUG SAFETY TEAM
+          </text>
+          {/* Priya's desk */}
+          <rect x={6640} y={650} width={330} height={16} rx={4} fill={S.furn} />
+          <rect x={6656} y={666} width={12} height={94} fill={S.furn} />
+          <rect x={6940} y={666} width={12} height={94} fill={S.furn} />
+          {/* colleagues' desks */}
+          {[7120, 7400].map((x) => (
+            <g key={x}>
+              <rect x={x} y={650} width={220} height={14} rx={4} fill={S.furn} />
+              <rect x={x + 14} y={664} width={10} height={96} fill={S.furn} />
+              <rect x={x + 196} y={664} width={10} height={96} fill={S.furn} />
+              <rect x={x + 60} y={560} width={110} height={70} rx={6} fill="#111513" stroke={S.line} strokeWidth={3} />
+              <rect x={x + 108} y={630} width={12} height={20} fill="#111513" />
+            </g>
+          ))}
+        </g>
+        {/* monitor facing us (world anchors from P) */}
         <rect x={P.monitor.x0 - 10} y={P.monitor.y0 - 10} width={P.monitor.x1 - P.monitor.x0 + 20} height={P.monitor.y1 - P.monitor.y0 + 20} rx={8} fill="#111513" stroke={S.line} strokeWidth={3} />
         <rect x={MONITOR_CENTER.x - 6} y={P.monitor.y1 + 10} width={12} height={16} fill="#111513" />
         <rect x={MONITOR_CENTER.x - 34} y={646} width={68} height={6} rx={3} fill="#111513" />
         <MonitorScreen />
         {/* inbox tray */}
         <path d={`M${P.inbox.x - 28} ${P.inbox.y - 14} h56 l-6 14 h-44 Z`} fill={S.wall2} stroke={S.line} strokeWidth={3} />
-        {/* colleagues' desks */}
-        {[7120, 7400].map((x) => (
-          <g key={x}>
-            <rect x={x} y={650} width={220} height={14} rx={4} fill={S.furn} />
-            <rect x={x + 14} y={664} width={10} height={96} fill={S.furn} />
-            <rect x={x + 196} y={664} width={10} height={96} fill={S.furn} />
-            <rect x={x + 60} y={560} width={110} height={70} rx={6} fill="#111513" stroke={S.line} strokeWidth={3} />
-            <rect x={x + 108} y={630} width={12} height={20} fill="#111513" />
-          </g>
-        ))}
       </Room>
       {/* lobby */}
       <rect x={m.x0} y={760} width={m.x1 - m.x0} height={20} fill={S.furn} />
-      <rect x={6900} y={800} width={200} height={100} rx={4} fill={S.glass} stroke={S.line} strokeWidth={4} />
-      <path d="M7000 800 V900" stroke={S.line} strokeWidth={4} />
+      <rect x={(m.x0 + m.x1) / 2 - 100} y={800} width={200} height={100} rx={4} fill={S.glass} stroke={S.line} strokeWidth={4} />
+      <path d={`M${(m.x0 + m.x1) / 2} 800 V900`} stroke={S.line} strokeWidth={4} />
     </g>
   );
 }
@@ -341,17 +350,17 @@ function MonitorScreen() {
 
 function City() {
   const back: [number, number, number][] = [
-    [4840, 120, 560], [4980, 160, 480], [5960, 140, 520], [6110, 150, 600], [7760, 160, 540], [7940, 120, 600],
+    [4830, 130, 560], [6430, 120, 600], [7660, 150, 540], [7840, 130, 600],
   ];
   return (
     <g>
       {back.map(([x, w, top], i) => (
         <rect key={i} x={x} y={top} width={w} height={FLOOR - top} fill={S.wall2} stroke={S.soft} strokeWidth={3} />
       ))}
-      <PoliceStation />
       <MahTower />
+      <PoliceStation />
       {/* trees */}
-      {[6000, 6200, 7860].map((x) => (
+      {[6560, 7720].map((x) => (
         <g key={x}>
           <rect x={x - 8} y={760} width={16} height={140} fill={S.furn} />
           <circle cx={x} cy={740} r={46} fill="var(--green-dim)" />
@@ -487,7 +496,7 @@ export function Foreground() {
       <rect x={3810} y={712} width={480} height={188} rx={6} fill="var(--surface-3)" stroke="var(--rule)" strokeWidth={3} />
       <rect x={3850} y={760} width={160} height={8} rx={4} fill="var(--rule)" />
       {/* police officer desk front */}
-      <rect x={5530} y={776} width={280} height={124} rx={4} fill="var(--surface-3)" stroke="var(--rule)" strokeWidth={3} />
+      <rect x={P.officer.x - 130} y={776} width={280} height={124} rx={4} fill="var(--surface-3)" stroke="var(--rule)" strokeWidth={3} />
     </svg>
   );
 }
