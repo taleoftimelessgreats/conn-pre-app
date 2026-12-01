@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { loadEnv, type Plugin } from 'vite';
-import { changePassword, login, logout, resetPassword, session } from './auth';
-import { hasValidSession } from './session';
+import { changePassword, login, logout, resetPassword, session } from './auth.js';
+import { hasValidSession } from './session.js';
 
 /**
  * `npm run dev` behaves like the deployed site: the same /api handlers run inside

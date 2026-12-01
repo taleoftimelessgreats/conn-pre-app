@@ -1,6 +1,6 @@
-import { authConfig, KEYS } from './config';
-import { b64url, fromB64url, hmac, timingSafeEqual } from './crypto';
-import { getStore } from './store';
+import { authConfig, KEYS } from './config.js';
+import { b64url, fromB64url, hmac, timingSafeEqual } from './crypto.js';
+import { getStore } from './store.js';
 
 /**
  * Session = signed cookie: base64url(JSON payload) + "." + HMAC-SHA256 signature.

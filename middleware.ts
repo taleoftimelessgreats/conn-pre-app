@@ -1,5 +1,5 @@
 import { next } from '@vercel/functions';
-import { hasValidSession } from './server/session';
+import { hasValidSession } from './server/session.js';
 
 /**
  * Vercel routing middleware: the presentation itself (the single-file index.html)

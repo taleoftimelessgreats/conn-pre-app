@@ -1,8 +1,8 @@
-import { authConfig, KEYS } from './config';
-import { hashPassword, secretEquals, timingSafeEqual, verifyPassword } from './crypto';
-import { loginCode, passwordCode } from './ist';
-import { clearSessionCookie, createSession, hasValidSession, passwordVersion, sessionCookie } from './session';
-import { getStore } from './store';
+import { authConfig, KEYS } from './config.js';
+import { hashPassword, secretEquals, timingSafeEqual, verifyPassword } from './crypto.js';
+import { loginCode, passwordCode } from './ist.js';
+import { clearSessionCookie, createSession, hasValidSession, passwordVersion, sessionCookie } from './session.js';
+import { getStore } from './store.js';
 
 /**
  * The authentication endpoints, written against the Web Request/Response API so
