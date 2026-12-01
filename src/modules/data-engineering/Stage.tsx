@@ -85,7 +85,7 @@ function Actor({ id, pose, z, children }: { id: string; pose?: Pose; z: number; 
 function Person({ look, c, name }: { look: Look; c: CharCast; name: string }) {
   return (
     <div style={{ position: 'relative' }}>
-      <Character look={look} pose={c.pose} mood={c.mood} height={c.height ?? 480} cap={c.cap} capToss={c.capToss} buzz={c.buzz} flip={c.flip} />
+      <Character look={look} pose={c.pose} mood={c.mood} height={c.height ?? 480} cap={c.cap} capToss={c.capToss} buzz={c.buzz} />
       <AnimatePresence>
         {c.tag && (
           <div key={c.tag} style={{ position: 'absolute', left: '50%', top: '100%', width: 0, display: 'flex', justifyContent: 'center', marginTop: 10 }}>

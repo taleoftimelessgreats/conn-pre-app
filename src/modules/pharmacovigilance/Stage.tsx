@@ -36,7 +36,6 @@ function Person({ f, look }: { f: Figure; look: Look }) {
       fever={f.fever}
       rash={f.rash}
       shiver={f.shiver}
-      flip={f.flip}
       walking={!!f.walk && start && !stop}
     />
   );
@@ -51,7 +50,7 @@ function PvFigure({ id, f, look }: { id: string; f?: Figure; look: Look }) {
           key={id}
           className="actor"
           style={{ originX: 0, originY: 0 }}
-          initial={{ x: f.from?.x ?? f.x, y: f.from?.y ?? f.y, scale: f.scale ?? 1, rotate: f.rotate ?? 0, opacity: 0 }}
+          initial={{ x: f.x, y: f.y, scale: f.scale ?? 1, rotate: f.rotate ?? 0, opacity: 0 }}
           animate={{ x: f.x, y: f.y, scale: f.scale ?? 1, rotate: f.rotate ?? 0, opacity: f.opacity ?? 1 }}
           exit={{ opacity: 0, transition: { duration: 0.5 } }}
           transition={
@@ -110,7 +109,7 @@ function PvAvatar({ f }: { f?: Figure }) {
         <motion.div
           key="avatar"
           className="actor"
-          initial={{ x: f.from?.x ?? f.x, y: f.from?.y ?? f.y, opacity: 0 }}
+          initial={{ x: f.x, y: f.y, opacity: 0 }}
           animate={{ x: f.x, y: f.y, opacity: f.opacity ?? 1 }}
           exit={{ opacity: 0, transition: { duration: 0.5 } }}
           transition={{ duration: f.dur ?? 1.1, delay: f.delay ?? 0, ease: f.ease ?? EASE, opacity: { duration: 0.6 } }}

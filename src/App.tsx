@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { CAMERA_EASE } from './engine/Camera';
+import { IdleGuard } from './engine/idle';
 import { Presentation } from './engine/Presentation';
 import { Hub } from './hub/Hub';
 import { DOMAINS, findDomain } from './modules/registry';
@@ -26,6 +27,7 @@ export function App() {
 
   // Hub → session pushes the camera into the chosen card; session → hub pulls back out.
   return (
+    <>
     <AnimatePresence initial={false}>
       {domain ? (
         <motion.div
@@ -59,5 +61,8 @@ export function App() {
         </motion.div>
       )}
     </AnimatePresence>
+    {/* auto sign-out after inactivity (only when served with sign-in on) */}
+    <IdleGuard />
+    </>
   );
 }

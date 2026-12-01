@@ -327,6 +327,11 @@
             });
         });
 
+        // why the presenter is here (auto sign-out after inactivity, or a session that ended)
+        var reason = new URLSearchParams(location.search).get('reason');
+        if (reason === 'idle') message(forms.signin, 'You were signed out after a period of inactivity. Sign in again to continue where you left off.', 'ok');
+        else if (reason === 'expired') message(forms.signin, 'Your session ended. Sign in again to continue.', 'ok');
+
         // already signed in? go straight to the presentation
         fetch('/api/session', { credentials: 'same-origin' })
           .then(function (r) {

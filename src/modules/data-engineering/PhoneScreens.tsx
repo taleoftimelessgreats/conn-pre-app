@@ -498,7 +498,7 @@ function Booking() {
                 active={false}
                 value={
                   <>
-                    {drop.value || <span style={{ color: 'var(--ink-3)', fontWeight: 500 }}>Where to?</span>}
+                    {drop || <span style={{ color: 'var(--ink-3)', fontWeight: 500 }}>Where to?</span>}
                   </>
                 }
               />

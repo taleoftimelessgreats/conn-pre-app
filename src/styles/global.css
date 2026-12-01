@@ -163,12 +163,6 @@ button {
   flex: none;
 }
 
-.rule-green {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--green);
-}
-
 /* ---------- Presenter chrome (outside the canvas) ---------- */
 
 /* Presenter sidebar: click-only (no hover states anywhere in the chrome). */
@@ -332,17 +326,6 @@ button {
   outline-offset: 2px;
 }
 
-.ctl.primary {
-  background: var(--green);
-  color: var(--on-green);
-  font-weight: 600;
-}
-
-.ctl:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
 .progress {
   position: fixed;
   left: 0;
@@ -444,6 +427,36 @@ button {
 .acct-msg.ok {
   background: var(--green-dim);
   color: var(--ink);
+}
+
+.idle-card {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 12px 12px 22px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-2) 94%, transparent);
+  border: 1px solid var(--amber);
+  box-shadow: 0 20px 50px -20px #000c;
+  backdrop-filter: blur(12px);
+  font-size: 17px;
+  color: var(--ink);
+}
+
+.idle-card b {
+  color: var(--amber);
+}
+
+.idle-stay {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--green);
+  color: var(--on-green);
+  font: 700 15px var(--font-display);
+  cursor: pointer;
 }
 
 .hub-account {

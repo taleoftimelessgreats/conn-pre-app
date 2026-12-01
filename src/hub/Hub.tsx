@@ -65,7 +65,7 @@ export function Hub({ domains, onOpen }: { domains: Domain[]; onOpen: (id: strin
         </motion.div>
 
         {domains.map((d, i) => (
-          <DomainCard key={d.id} d={d} i={i} selected={i === sel} onHover={() => setSel(i)} onOpen={() => open(i)} />
+          <DomainCard key={d.id} d={d} i={i} selected={i === sel} onSelect={() => setSel(i)} onOpen={() => open(i)} />
         ))}
 
         <motion.div
@@ -107,13 +107,13 @@ export function Hub({ domains, onOpen }: { domains: Domain[]; onOpen: (id: strin
   );
 }
 
-function DomainCard({ d, i, selected, onHover, onOpen }: { d: Domain; i: number; selected: boolean; onHover: () => void; onOpen: () => void }) {
+function DomainCard({ d, i, selected, onSelect, onOpen }: { d: Domain; i: number; selected: boolean; onSelect: () => void; onOpen: () => void }) {
   const ready = d.status === 'ready';
   const scenes = d.module.scenes.filter((s) => s.number > 0).length;
   return (
     <motion.button
       className="abs"
-      onFocus={onHover}
+      onFocus={onSelect}
       onClick={onOpen}
       aria-label={`${d.title}${ready ? '' : ' (coming soon)'}`}
       initial={{ opacity: 0, y: 60 }}

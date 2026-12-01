@@ -58,10 +58,6 @@ export function tableWidth(columns: Column[]) {
   return columns.reduce((s, c) => s + (c.hidden ? 0 : c.width), 0) + PAD_X * 2;
 }
 
-export function tableHeight(rowCount: number, rowHeight: number, ellipsis = false) {
-  return TITLE_H + HEAD_H + rowCount * rowHeight + (ellipsis ? ELLIPSIS_H : 0);
-}
-
 const TONE: Record<CellTone, string> = {
   green: 'var(--green)',
   amber: 'var(--amber)',

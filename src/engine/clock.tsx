@@ -99,9 +99,8 @@ export function useCue(times: number[]): number {
  * no typewriter effect anywhere: presenters asked for content to land instantly so
  * the explanation never waits on an animation.
  */
-export function useReveal(text: string, start: number): { value: string; shown: boolean } {
-  const shown = useAt(start);
-  return { value: shown ? text : '', shown };
+export function useReveal(text: string, start: number): string {
+  return useAt(start) ? text : '';
 }
 
 const easeOutCubic = (x: number) => 1 - Math.pow(1 - x, 3);

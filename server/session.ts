@@ -1,30 +1,38 @@
-import { authConfig, KEYS } from './config.js';
+import { authConfig, IDLE_GRACE_SEC, KEYS } from './config.js';
 import { b64url, fromB64url, hmac, timingSafeEqual } from './crypto.js';
 import { getStore } from './store.js';
 
 /**
  * Session = signed cookie: base64url(JSON payload) + "." + HMAC-SHA256 signature.
- * The payload carries the password version it was issued under, so changing or
- * resetting the password signs everyone else out.
+ *
+ *   pv   password version it was issued under: changing or resetting the password
+ *        signs everyone else out
+ *   exp  hard expiry (SESSION_HOURS after sign-in), never extended
+ *   act  last activity: refreshed by /api/heartbeat while the presenter is active;
+ *        after IDLE_MINUTES without it, the session is refused (auto sign-out)
  */
 
 export const COOKIE = 'cx_session';
 
-interface Payload {
+export interface Session {
   pv: number;
   exp: number;
+  act: number;
 }
+
+const nowSec = () => Math.floor(Date.now() / 1000);
 
 export async function passwordVersion(): Promise<number> {
   return Number((await getStore().get(KEYS.version)) ?? 0);
 }
 
-export async function createSession(pv: number): Promise<{ token: string; maxAge: number }> {
+/** New session (or, with `exp`, the same session with its activity time refreshed). */
+export async function createSession(pv: number, exp?: number): Promise<{ token: string; maxAge: number }> {
   const { sessionSecret, sessionHours } = authConfig();
-  const maxAge = Math.round(sessionHours * 3600);
-  const payload: Payload = { pv, exp: Math.floor(Date.now() / 1000) + maxAge };
+  const now = nowSec();
+  const payload: Session = { pv, exp: exp ?? now + Math.round(sessionHours * 3600), act: now };
   const body = b64url(new TextEncoder().encode(JSON.stringify(payload)));
-  return { token: `${body}.${await hmac(sessionSecret, body)}`, maxAge };
+  return { token: `${body}.${await hmac(sessionSecret, body)}`, maxAge: Math.max(0, payload.exp - now) };
 }
 
 function readCookie(header: string | null, name: string): string | null {
@@ -36,21 +44,27 @@ function readCookie(header: string | null, name: string): string | null {
   return null;
 }
 
-/** True when the request carries a valid, unexpired session for the current password. */
-export async function hasValidSession(req: Request): Promise<boolean> {
-  const { sessionSecret } = authConfig();
-  if (sessionSecret.length < 32) return false;
+/** The session on this request if it is signed, unexpired, recently active and for the current password. */
+export async function readSession(req: Request): Promise<Session | null> {
+  const { sessionSecret, idleMinutes } = authConfig();
+  if (sessionSecret.length < 32) return null;
   const token = readCookie(req.headers.get('cookie'), COOKIE);
-  if (!token) return false;
+  if (!token) return null;
   const [body, sig] = token.split('.');
-  if (!body || !sig || !timingSafeEqual(sig, await hmac(sessionSecret, body))) return false;
+  if (!body || !sig || !timingSafeEqual(sig, await hmac(sessionSecret, body))) return null;
   try {
-    const p = JSON.parse(new TextDecoder().decode(fromB64url(body))) as Payload;
-    if (!(p.exp > Date.now() / 1000)) return false;
-    return p.pv === (await passwordVersion());
+    const s = JSON.parse(new TextDecoder().decode(fromB64url(body))) as Session;
+    const now = nowSec();
+    if (!(s.exp > now)) return null;
+    if (!(now - s.act <= idleMinutes * 60 + IDLE_GRACE_SEC)) return null;
+    return s.pv === (await passwordVersion()) ? s : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export async function hasValidSession(req: Request): Promise<boolean> {
+  return (await readSession(req)) !== null;
 }
 
 const secure = (req: Request) => new URL(req.url).protocol === 'https:';

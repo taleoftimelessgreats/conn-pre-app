@@ -46,14 +46,6 @@ export const lastShot = (s: Shots): Shot => {
   return l[l.length - 1];
 };
 
-/** The view that frames a world rectangle inside a viewport, with fractional padding. */
-export function fit(x0: number, y0: number, x1: number, y1: number, vw: number, vh: number, pad = 0): View {
-  const w = Math.max(1, x1 - x0);
-  const h = Math.max(1, y1 - y0);
-  const z = Math.min(vw / (w * (1 + pad * 2)), vh / (h * (1 + pad * 2)));
-  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, z };
-}
-
 export interface Bounds {
   x0: number;
   y0: number;

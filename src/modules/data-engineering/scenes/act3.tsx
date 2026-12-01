@@ -4,7 +4,7 @@ import { useAt, useBeatTime } from '../../../engine/clock';
 import type { LayerProps, SceneDef } from '../../../engine/types';
 import { CheckIcon, CrossIcon, UserIcon } from '../../../components/icons';
 import type { Cast } from '../cast';
-import { SIGNUP_DONE_AT, signupState } from '../PhoneScreens';
+import { FIELD_STEP, FIELD_Y0, SIGNUP_DONE_AT, signupState } from '../PhoneScreens';
 import { BOOKING, KIRAN_FORM, LIFECYCLE, PAYLOAD_VALUE, STUDENTS, SUBMIT, USER_COLUMNS, lifecycleIndex } from '../data';
 import { At, Box, EASE, Reveal } from '../../../components/kit';
 
@@ -296,7 +296,7 @@ export const database: SceneDef<Cast> = {
 /* ================================================================== */
 
 const PHONE11 = { x: 96, y: 196, s: 0.85 };
-const fieldPos = (i: number) => ({ x: PHONE11.x + (12 + 24 + 16) * PHONE11.s, y: PHONE11.y + (12 + 54 + 112 + 76 * i + 44) * PHONE11.s });
+const fieldPos = (i: number) => ({ x: PHONE11.x + (12 + 24 + 16) * PHONE11.s, y: PHONE11.y + (12 + 54 + FIELD_Y0 + FIELD_STEP * i + 44) * PHONE11.s });
 const colOffset = (key: string) => {
   let x = 0;
   for (const c of USER_COLUMNS) {

@@ -1,7 +1,7 @@
 import { authConfig, KEYS } from './config.js';
 import { hashPassword, secretEquals, timingSafeEqual, verifyPassword } from './crypto.js';
 import { loginCode, passwordCode } from './ist.js';
-import { clearSessionCookie, createSession, hasValidSession, passwordVersion, sessionCookie } from './session.js';
+import { clearSessionCookie, createSession, hasValidSession, passwordVersion, readSession, sessionCookie } from './session.js';
 import { getStore } from './store.js';
 
 /**
@@ -12,7 +12,11 @@ import { getStore } from './store.js';
  *   POST /api/change-password  { currentPassword, newPassword, code } code = DDMMHHmm, needs a session
  *   POST /api/reset-password   { recoveryKey, newPassword, code }     code = DDMMHHmm (forgot password)
  *   POST /api/logout
- *   GET  /api/session          → { authenticated }
+ *   POST /api/heartbeat        presenter is active: refreshes the session's activity time
+ *   GET  /api/session          → { authenticated, idleSeconds }
+ *
+ * After IDLE_MINUTES (default 15) with no heartbeat the session is refused, so an
+ * inactive presenter is signed out on the server, not just in the browser.
  *
  * Codes are checked on the server against the current IST minute only, so a code
  * expires the moment the minute changes. Every endpoint is rate limited per IP.
@@ -230,5 +234,16 @@ export async function logout(req: Request): Promise<Response> {
 }
 
 export async function session(req: Request): Promise<Response> {
-  return json(200, { authenticated: await hasValidSession(req) });
+  return json(200, { authenticated: await hasValidSession(req), idleSeconds: authConfig().idleMinutes * 60 });
+}
+
+/** Called by the app while the presenter is active (at most once a minute). */
+export async function heartbeat(req: Request): Promise<Response> {
+  if (req.method !== 'POST') return json(405, { error: 'method' });
+  if (crossSite(req)) return json(403, { error: 'forbidden' });
+  const s = await readSession(req);
+  if (!s) return json(401, { error: 'signed_out' }, { 'set-cookie': clearSessionCookie(req) });
+  // same session, same hard expiry; only the activity time moves forward
+  const { token, maxAge } = await createSession(s.pv, s.exp);
+  return json(200, { ok: true }, { 'set-cookie': sessionCookie(req, token, maxAge) });
 }

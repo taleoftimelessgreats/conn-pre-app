@@ -6,7 +6,7 @@ import { Box, Reveal } from '../../../components/kit';
 import { AlertIcon } from '../../../components/icons';
 import { Wordmark } from '../../../components/Wordmark';
 import type { Cast } from '../cast';
-import { REPORT_FIELDS, RX, TEMP_F } from '../data';
+import { PATIENT, REPORT_FIELDS, RX, TEMP_F } from '../data';
 import { FLOOR, P } from '../World';
 import { ACT1, CAM, EASE, In, Panel, RAVI_BED, RAVI_CLINIC, REST, RecordLine, ReportGlyph, Say, Tag, arc } from './shared';
 
@@ -86,9 +86,9 @@ function IntroLayer({ beat }: LayerProps) {
     <>
       <BeatPanel show={beat === 0} id="record">
         <Panel y={330}>
-          <RecordLine k="age" v="28" t={2.2} size={24} kw={250} />
-          <RecordLine k="works_as" v="Accountant" t={2.35} size={24} kw={250} />
-          <RecordLine k="lives_in" v="Kukatpally, Hyderabad" t={2.5} size={24} kw={250} />
+          <RecordLine k="age" v={String(PATIENT.age)} t={2.2} size={24} kw={250} />
+          <RecordLine k="works_as" v={PATIENT.job} t={2.35} size={24} kw={250} />
+          <RecordLine k="lives_in" v={PATIENT.area} t={2.5} size={24} kw={250} />
           <RecordLine k="since_last_night" v="fever, chills" t={2.65} size={24} kw={250} tone="var(--red)" />
         </Panel>
       </BeatPanel>

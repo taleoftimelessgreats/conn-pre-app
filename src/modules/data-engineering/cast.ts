@@ -19,7 +19,6 @@ export interface CharCast extends Pose {
   cap?: boolean;
   capToss?: boolean;
   buzz?: boolean;
-  flip?: boolean;
   tag?: string;
 }
 

@@ -19,11 +19,9 @@ export const WORLD = { x0: -200, y0: -1600, x1: 14200, y1: 1500 };
 export const P = {
   // home
   bedFeet: { x: 1150, y: 690 },
-  bedHead: { x: 725, y: 690 },
   homeStand: { x: 1450, y: FLOOR },
   table: { x: 1350, y: 760 },
   clock: { x: 960, y: 290 },
-  homeDoor: { x: 1760, y: FLOOR },
   // clinic
   clinicPatient: { x: 3600, y: FLOOR },
   doctor: { x: 4120, y: FLOOR },
@@ -435,7 +433,7 @@ function AiLab() {
 }
 
 /** The AI assistant: a floating lens with a soft green halo. */
-export function AiBot({ size = 1 }: { size?: number }) {
+function AiBot({ size = 1 }: { size?: number }) {
   return (
     <g transform={`scale(${size})`}>
       <circle r={120} fill="var(--green)" opacity={0.08} />

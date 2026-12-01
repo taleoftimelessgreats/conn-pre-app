@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import './character.css';
 
-export type Pose = 'stand' | 'laptop' | 'phone' | 'celebrate' | 'sad' | 'wave' | 'point' | 'think' | 'climb' | 'lie';
+export type Pose = 'stand' | 'laptop' | 'phone' | 'celebrate' | 'sad' | 'wave' | 'point' | 'think' | 'lie';
 export type Mood = 'happy' | 'neutral' | 'sad' | 'surprised' | 'determined' | 'grin' | 'worried';
 export type Hair = 'short' | 'side' | 'long' | 'curly';
 
@@ -35,7 +35,6 @@ export interface CharacterProps {
   height?: number;
   cap?: boolean;
   capToss?: boolean;
-  flip?: boolean;
   /** shows a little buzzing phone notification glow (pose: phone) */
   buzz?: boolean;
   /** flushed cheeks + a bead of sweat */
@@ -59,7 +58,6 @@ const ARMS: Record<Pose, { l: [number, number]; r: [number, number] }> = {
   wave: { l: [8, -4], r: [-152, 26] },
   point: { l: [8, -4], r: [-92, -6] },
   think: { l: [16, -96], r: [-14, 150] },
-  climb: { l: [168, -8], r: [-150, 10] },
   /** arms flat along the body (lying in bed, under a blanket) */
   lie: { l: [1, 0], r: [-1, 0] },
 };
@@ -171,7 +169,7 @@ function Face({ mood }: { mood: Mood }) {
   );
 }
 
-export function Character({ look, pose = 'stand', mood = 'happy', height = 480, cap, capToss, flip, buzz, fever, rash, walking, shiver, style }: CharacterProps) {
+export function Character({ look, pose = 'stand', mood = 'happy', height = 480, cap, capToss, buzz, fever, rash, walking, shiver, style }: CharacterProps) {
   const arms = ARMS[pose];
   const width = (height * 200) / 480;
   const slump = pose === 'sad';
@@ -182,7 +180,7 @@ export function Character({ look, pose = 'stand', mood = 'happy', height = 480, 
         viewBox="0 0 200 480"
         width={width}
         height={height}
-        style={{ overflow: 'visible', transform: flip ? 'scaleX(-1)' : undefined, display: 'block' }}
+        style={{ overflow: 'visible', display: 'block' }}
         aria-hidden
       >
         <ellipse cx={100} cy={466} rx={70} ry={10} fill="#000" opacity={0.28} />

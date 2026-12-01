@@ -14,7 +14,6 @@ export interface Figure {
   fever?: boolean;
   rash?: boolean;
   shiver?: boolean;
-  flip?: boolean;
   /** walk cycle (legs + bob) while travelling to this pose */
   walk?: boolean;
   /** travel time and start delay, seconds (default 1.1 / 0) */
@@ -23,8 +22,6 @@ export interface Figure {
   /** easing for the move; pass CAMERA_EASE to travel in lockstep with a camera move */
   ease?: readonly [number, number, number, number];
   opacity?: number;
-  /** where the figure starts when it first appears (default: at its pose) */
-  from?: { x: number; y: number };
 }
 
 export interface Cast {

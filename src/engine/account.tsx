@@ -2,20 +2,32 @@ import { motion } from 'framer-motion';
 import { useEffect, useState, type FormEvent } from 'react';
 import { IconClose } from './chromeIcons';
 
+export interface SessionInfo {
+  authenticated: boolean;
+  idleSeconds: number;
+}
+
+let sessionRequest: Promise<SessionInfo | null> | null = null;
+
 /**
- * Account actions for the signed-in presenter (change password, sign out). They
- * only appear when the app is served by the Connectoi server with sign-in on; the
- * offline single-file copy (file://) has no server, so nothing is shown there.
+ * Whether sign-in is on and this browser is signed in, plus the inactivity limit.
+ * One request per page load, shared by every caller. Null in the offline
+ * single-file copy (file://), which has no server.
  */
+export function sessionInfo(): Promise<SessionInfo | null> {
+  if (!location.protocol.startsWith('http')) return Promise.resolve(null);
+  sessionRequest ??= fetch('/api/session', { credentials: 'same-origin' })
+    .then((r) => (r.ok ? (r.json() as Promise<SessionInfo>) : null))
+    .catch(() => null);
+  return sessionRequest;
+}
+
+/** True when the account actions (change password, sign out) should be shown. */
 export function useAccount(): boolean {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
-    if (!location.protocol.startsWith('http')) return;
     let alive = true;
-    fetch('/api/session', { credentials: 'same-origin' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: { authenticated?: boolean } | null) => alive && setAvailable(!!j?.authenticated))
-      .catch(() => {});
+    sessionInfo().then((s) => alive && setAvailable(!!s?.authenticated));
     return () => {
       alive = false;
     };
@@ -23,13 +35,30 @@ export function useAccount(): boolean {
   return available;
 }
 
-export async function signOut() {
+/** Other open tabs watch this key and follow a sign-out. */
+export const SIGNED_OUT_KEY = 'connectoi-signed-out';
+
+export type SignOutReason = 'idle' | 'expired';
+
+/** Sign-in page URL; keeps the #/scene/beat so signing back in returns to the same slide. */
+export const loginUrl = (reason?: SignOutReason) => `/login.html${reason ? `?reason=${reason}` : ''}${location.hash}`;
+
+/** Ends the session on the server, tells other tabs, and goes to the sign-in page. */
+export async function endSession(reason?: SignOutReason) {
+  try {
+    localStorage.setItem(SIGNED_OUT_KEY, `${Date.now()}:${reason ?? ''}`);
+  } catch {
+    /* storage blocked: other tabs find out on their next check-in */
+  }
   try {
     await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
   } finally {
-    location.replace('/login.html');
+    location.replace(loginUrl(reason));
   }
 }
+
+/** The "Sign out" button. */
+export const signOut = () => endSession();
 
 /** True when a keyboard event comes from a text field (so slide shortcuts stay out of the way). */
 export const typingIn = (e: KeyboardEvent) => {

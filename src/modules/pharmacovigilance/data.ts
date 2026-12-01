@@ -10,10 +10,9 @@
  */
 
 export const PATIENT = { name: 'Ravi Teja', initials: 'R.T.', age: 28, sex: 'Male', job: 'Accountant', area: 'Kukatpally, Hyderabad' };
-export const DOCTOR = { name: 'Dr. Meena Rao', role: 'General Physician', clinic: 'City Care Clinic' };
+export const DOCTOR = { name: 'Dr. Meena Rao', clinic: 'City Care Clinic' };
 export const DSA = { name: 'Priya', role: 'Drug Safety Associate' };
 export const OFFICER = { name: 'Inspector Prakash', role: 'investigating officer' };
-export const MAH = { name: 'Pharma Company', long: 'Marketing Authorization Holder' };
 
 export const TEMP_F = 102.4;
 

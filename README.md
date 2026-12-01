@@ -52,6 +52,10 @@ sign-in locks for 15 minutes; password reset locks after 3 failures. Change pass
 out are in the controls sidebar and at the top right of the home screen. Changing or resetting
 the password signs out every other device.
 
+**Inactivity:** after 15 minutes with no key press, clicker press, click, touch or mouse movement,
+the site signs you out (one minute before, a notice offers **Stay signed in**). Signing back in
+returns you to the same slide. A sign-in also ends after 12 hours regardless.
+
 **Live:** https://conn-pre-app.vercel.app (redeploys on every push to `main`).
 
 ### Pick a domain
@@ -194,7 +198,11 @@ the world, a flight to the MAH tower, a dive into a monitor, a climb up the care
 All verification happens on the server, in [server/auth.ts](server/auth.ts):
 
 - `api/*.ts` are Vercel functions: `POST /api/login`, `/api/change-password`,
-  `/api/reset-password`, `/api/logout`, `GET /api/session`.
+  `/api/reset-password`, `/api/logout`, `/api/heartbeat`, `GET /api/session`.
+- Inactivity: the session cookie records the last activity; the app checks in at most once a
+  minute while the presenter is active ([src/engine/idle.tsx](src/engine/idle.tsx)), and the
+  server refuses a session that has been quiet for `IDLE_MINUTES` (plus 90 s for the check-in
+  interval).
 - [middleware.ts](middleware.ts) (Vercel routing middleware) serves the presentation only to
   signed-in browsers and redirects everyone else to `/login.html`
   ([public/login.html](public/login.html)).
@@ -212,6 +220,7 @@ site will only show the sign-in page:
 | `APP_PASSWORD` | initial presenter password |
 | `SESSION_SECRET` | 32+ random characters (see `.env.example` for a generator) |
 | `RECOVERY_KEY` | needed for "Forgot password"; keep it with the admin |
+| `IDLE_MINUTES` | optional; auto sign-out after this many idle minutes (default 15) |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Redis for password changes and shared rate limits. Add the Upstash Redis integration from the Vercel Marketplace (it sets `KV_REST_API_URL` / `KV_REST_API_TOKEN`, which also work) |
 
 Without Redis, sign-in still works with `APP_PASSWORD`, but password change/reset is refused

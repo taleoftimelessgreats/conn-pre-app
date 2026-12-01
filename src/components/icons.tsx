@@ -119,12 +119,6 @@ export const ArrowUpIcon = ({ size = 24, color = 'currentColor', style }: P) => 
   </svg>
 );
 
-export const ArrowDownIcon = ({ size = 24, color = 'currentColor', style }: P) => (
-  <svg {...stroke(size, color, style)} strokeWidth={2.4}>
-    <path d="M12 5v14M5.5 12.5L12 19l6.5-6.5" />
-  </svg>
-);
-
 export const TableIcon = ({ size = 24, color = 'currentColor', style }: P) => (
   <svg {...stroke(size, color, style)}>
     <rect x="3" y="4" width="18" height="16" rx="2" />

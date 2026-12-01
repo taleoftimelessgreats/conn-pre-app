@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { loadEnv, type Plugin } from 'vite';
-import { changePassword, login, logout, resetPassword, session } from './auth.js';
+import { changePassword, heartbeat, login, logout, resetPassword, session } from './auth.js';
 import { hasValidSession } from './session.js';
 
 /**
@@ -15,6 +15,7 @@ const ROUTES: Record<string, (r: Request) => Promise<Response>> = {
   '/api/change-password': changePassword,
   '/api/reset-password': resetPassword,
   '/api/session': session,
+  '/api/heartbeat': heartbeat,
 };
 
 async function toRequest(req: IncomingMessage): Promise<Request> {

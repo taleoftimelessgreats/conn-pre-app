@@ -4,8 +4,6 @@ export const PHONE_W = 400;
 export const PHONE_H = 820;
 /** inner screen offset from the phone's outer edge */
 export const SCREEN_INSET = 12;
-export const SCREEN_W = PHONE_W - SCREEN_INSET * 2;
-export const SCREEN_H = PHONE_H - SCREEN_INSET * 2;
 
 export function Phone({ children }: { children: ReactNode }) {
   return (
