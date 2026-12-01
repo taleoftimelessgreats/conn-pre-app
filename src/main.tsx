@@ -4,13 +4,12 @@ import { MotionConfig } from 'framer-motion';
 import '@fontsource-variable/figtree/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import './styles/global.css';
-import { Presentation } from './engine/Presentation';
-import { dataEngineering } from './modules/data-engineering';
+import { App } from './App';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <MotionConfig reducedMotion="user">
-      <Presentation mod={dataEngineering} />
+      <App />
     </MotionConfig>
   </StrictMode>,
 );

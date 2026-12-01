@@ -2,11 +2,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { useAt, useBeatTime } from '../../../engine/clock';
 import type { LayerProps, SceneDef } from '../../../engine/types';
-import { CheckIcon, CrossIcon, DatabaseIcon, UserIcon } from '../../../components/icons';
+import { CheckIcon, CrossIcon, UserIcon } from '../../../components/icons';
 import type { Cast } from '../cast';
 import { SIGNUP_DONE_AT, signupState } from '../PhoneScreens';
 import { BOOKING, KIRAN_FORM, LIFECYCLE, PAYLOAD_VALUE, STUDENTS, SUBMIT, USER_COLUMNS, lifecycleIndex } from '../data';
-import { At, Box, EASE, Reveal } from './kit';
+import { At, Box, EASE, Reveal } from '../../../components/kit';
 
 const ACT3 = { n: 3, title: 'Data Engineering' };
 
@@ -21,9 +21,9 @@ function PayloadCard() {
     <Box x={1000} y={196} w={824} className="card" style={{ padding: '28px 34px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
         <span className="dot" style={{ color: 'var(--green)', width: 14, height: 14 }} />
-        <span style={{ fontSize: 30, fontWeight: 750 }}>What the app is collecting</span>
+        <span style={{ fontSize: 30, fontWeight: 750 }}>Held on the phone</span>
       </div>
-      <div style={{ fontSize: 21, color: 'var(--ink-3)', marginTop: 8 }}>Held on the phone until Kiran taps Create account.</div>
+      <div style={{ fontSize: 21, color: 'var(--ink-3)', marginTop: 8 }}>Nothing is saved until Kiran taps Create account.</div>
       <pre className="mono" style={{ margin: '26px 0 0', fontSize: 26, lineHeight: 1.72, color: 'var(--syn-punct)' }}>
         {'{\n'}
         {KIRAN_FORM.map((f, i) => {
@@ -98,10 +98,7 @@ function MeetKiran() {
       </Reveal>
       <Reveal t={3.2}>
         <div style={{ display: 'flex', gap: 12, marginTop: 26 }}>
-          <span className="chip green">
-            <CheckIcon size={18} color="var(--green)" /> Installed
-          </span>
-          <span className="chip">New user · not in the database yet</span>
+          <span className="chip">Not in the database yet</span>
         </div>
       </Reveal>
     </Box>
@@ -288,7 +285,7 @@ export const database: SceneDef<Cast> = {
   act: ACT3,
   title: 'What is a database?',
   beats: 2,
-  headline: ['What is a database?', 'A new student joins. That is an INSERT.'],
+  headline: ['What is a database?', 'A new student joins mid-semester.'],
   notes: [
     'Classroom analogy. A class of 30. The office keeps a sheet: name, contact number, email, date of birth, location. One student = one row. One detail = one column. That structured sheet is a database table.',
     'Meera joins mid-semester. We do not rewrite the sheet. We add one row at the bottom. That operation is called INSERT. Read the SQL aloud: INSERT INTO students, the column list, then VALUES.',
@@ -460,16 +457,6 @@ function BookingLayer({ beat }: LayerProps) {
               }
             />
           </Box>
-          <Box x={560} y={858} w={1264}>
-            <Reveal t={BOOKING.bookAt + 0.3}>
-              <div className="card" style={{ padding: '20px 26px', display: 'flex', alignItems: 'center', gap: 18 }}>
-                <DatabaseIcon size={36} color="var(--green)" />
-                <span style={{ fontSize: 26 }}>
-                  When Kiran taps <b>Book</b>, RideEase writes one new row into the <span className="mono" style={{ color: 'var(--green)' }}>rides</span> table.
-                </span>
-              </div>
-            </Reveal>
-          </Box>
         </motion.div>
       ) : (
         <motion.div key="b1" exit={{ opacity: 0 }}>
@@ -520,8 +507,7 @@ function QuestionCard() {
             <div className="label green" style={{ fontSize: 18 }}>
               Question for the room
             </div>
-            <div style={{ fontSize: 30, color: 'var(--ink-2)', marginTop: 14 }}>The trip has just started.</div>
-            <div style={{ fontSize: 68, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.08, marginTop: 6 }}>What changes in the database?</div>
+            <div style={{ fontSize: 68, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.08, marginTop: 14 }}>What changes in the database?</div>
             <Reveal t={2.0}>
               <div style={{ display: 'flex', gap: 12, marginTop: 22 }}>
                 {['Which row?', 'Which columns?', 'What stays the same?'].map((q) => (
@@ -559,7 +545,9 @@ function ChangeSummary() {
           <span className="chip" style={{ fontSize: 19 }}>
             9 columns untouched
           </span>
-          <span style={{ fontSize: 21, color: 'var(--ink-3)', marginLeft: 8 }}>No new row. Same ride, new state.</span>
+          <span className="chip" style={{ fontSize: 19 }}>
+            No new row
+          </span>
         </div>
       </Reveal>
     </Box>

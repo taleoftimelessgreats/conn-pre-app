@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import './character.css';
 
-export type Pose = 'stand' | 'laptop' | 'phone' | 'celebrate' | 'sad' | 'wave' | 'point' | 'think';
-export type Mood = 'happy' | 'neutral' | 'sad' | 'surprised' | 'determined' | 'grin';
+export type Pose = 'stand' | 'laptop' | 'phone' | 'celebrate' | 'sad' | 'wave' | 'point' | 'think' | 'climb' | 'lie';
+export type Mood = 'happy' | 'neutral' | 'sad' | 'surprised' | 'determined' | 'grin' | 'worried';
 export type Hair = 'short' | 'side' | 'long' | 'curly';
 
 export interface Look {
@@ -15,6 +15,16 @@ export interface Look {
   pants: string;
   shoes: string;
   glasses?: boolean;
+  /** sleeve colour when it differs from the shirt (a lab coat over a shirt) */
+  sleeve?: string;
+  /** knee-length lab coat over the shirt */
+  coat?: string;
+  stethoscope?: boolean;
+  /** peaked uniform cap + shoulder flashes + badge */
+  police?: boolean;
+  /** office ID card on a lanyard */
+  lanyard?: boolean;
+  mustache?: boolean;
 }
 
 export interface CharacterProps {
@@ -28,6 +38,14 @@ export interface CharacterProps {
   flip?: boolean;
   /** shows a little buzzing phone notification glow (pose: phone) */
   buzz?: boolean;
+  /** flushed cheeks + a bead of sweat */
+  fever?: boolean;
+  /** red spots on the face, neck and forearms */
+  rash?: boolean;
+  /** leg swing + bob while true */
+  walking?: boolean;
+  /** chills */
+  shiver?: boolean;
   style?: CSSProperties;
 }
 
@@ -41,7 +59,12 @@ const ARMS: Record<Pose, { l: [number, number]; r: [number, number] }> = {
   wave: { l: [8, -4], r: [-152, 26] },
   point: { l: [8, -4], r: [-92, -6] },
   think: { l: [16, -96], r: [-14, 150] },
+  climb: { l: [168, -8], r: [-150, 10] },
+  /** arms flat along the body (lying in bed, under a blanket) */
+  lie: { l: [1, 0], r: [-1, 0] },
 };
+
+const RASH_SPOT = '#e0473c';
 
 const T = 'transform 0.9s cubic-bezier(0.16, 1, 0.3, 1)';
 
@@ -49,16 +72,26 @@ function rot(deg: number, ox: number, oy: number): CSSProperties {
   return { transform: `rotate(${deg}deg)`, transformOrigin: `${ox}px ${oy}px`, transformBox: 'view-box', transition: T };
 }
 
-function Arm({ side, angles, look, children }: { side: 'l' | 'r'; angles: [number, number]; look: Look; children?: ReactNode }) {
+function Arm({ side, angles, look, rash, children }: { side: 'l' | 'r'; angles: [number, number]; look: Look; rash?: boolean; children?: ReactNode }) {
   const sx = side === 'l' ? 52 : 148;
+  const sleeve = look.sleeve ?? look.shirt;
   return (
     <g style={rot(angles[0], sx, 132)}>
-      <rect x={sx - 13} y={124} width={26} height={80} rx={13} fill={look.shirt} />
+      <rect x={sx - 13} y={124} width={26} height={80} rx={13} fill={sleeve} />
       <rect x={sx - 13} y={124} width={8} height={78} rx={4} fill={look.shirtShade} opacity={side === 'l' ? 0.9 : 0} />
       <g style={rot(angles[1], sx, 196)}>
         <rect x={sx - 11} y={190} width={22} height={70} rx={11} fill={look.skin} />
-        <rect x={sx - 11} y={190} width={22} height={26} rx={11} fill={look.shirt} />
+        <rect x={sx - 11} y={190} width={22} height={26} rx={11} fill={sleeve} />
         <circle cx={sx} cy={266} r={13} fill={look.skin} />
+        {rash && (
+          <g className="char-pop" fill={RASH_SPOT}>
+            <circle cx={sx - 4} cy={224} r={3.2} />
+            <circle cx={sx + 5} cy={232} r={2.6} />
+            <circle cx={sx - 3} cy={241} r={3} />
+            <circle cx={sx + 4} cy={249} r={2.4} />
+            <circle cx={sx - 5} cy={254} r={2.2} />
+          </g>
+        )}
         {children}
       </g>
     </g>
@@ -114,6 +147,7 @@ function Face({ mood }: { mood: Mood }) {
     determined: 'M78 62 Q86 60 94 64 M106 64 Q114 60 122 62',
     sad: 'M78 66 L94 61 M106 61 L122 66',
     surprised: 'M78 58 Q86 53 94 57 M106 57 Q114 53 122 58',
+    worried: 'M78 63 Q86 62 94 59 M106 59 Q114 62 122 63',
   };
   const mouths: Record<Mood, JSX.Element> = {
     happy: <path d="M88 96 Q100 106 112 96" stroke="#2a1a14" strokeWidth={3.5} strokeLinecap="round" fill="none" />,
@@ -122,6 +156,7 @@ function Face({ mood }: { mood: Mood }) {
     determined: <path d="M89 98 Q100 103 111 98" stroke="#2a1a14" strokeWidth={3.5} strokeLinecap="round" fill="none" />,
     sad: <path d="M88 103 Q100 93 112 103" stroke="#2a1a14" strokeWidth={3.5} strokeLinecap="round" fill="none" />,
     surprised: <ellipse cx={100} cy={100} rx={6} ry={8} fill="#2a1a14" />,
+    worried: <path d="M90 101 Q95 97 100 100 Q105 103 110 99" stroke="#2a1a14" strokeWidth={3.5} strokeLinecap="round" fill="none" />,
   };
   return (
     <g>
@@ -136,10 +171,11 @@ function Face({ mood }: { mood: Mood }) {
   );
 }
 
-export function Character({ look, pose = 'stand', mood = 'happy', height = 480, cap, capToss, flip, buzz, style }: CharacterProps) {
+export function Character({ look, pose = 'stand', mood = 'happy', height = 480, cap, capToss, flip, buzz, fever, rash, walking, shiver, style }: CharacterProps) {
   const arms = ARMS[pose];
   const width = (height * 200) / 480;
   const slump = pose === 'sad';
+  const motionCls = [walking ? 'char-walk' : '', shiver ? 'char-shiver' : ''].join(' ').trim() || undefined;
   return (
     <div style={{ width, height, ...style }}>
       <svg
@@ -150,21 +186,69 @@ export function Character({ look, pose = 'stand', mood = 'happy', height = 480, 
         aria-hidden
       >
         <ellipse cx={100} cy={466} rx={70} ry={10} fill="#000" opacity={0.28} />
+        <g className={motionCls}>
         <g className="char-breathe">
           {/* legs */}
-          <rect x={64} y={258} width={32} height={190} rx={14} fill={look.pants} />
-          <rect x={104} y={258} width={32} height={190} rx={14} fill={look.pants} />
-          <rect x={104} y={258} width={10} height={186} rx={5} fill="#000" opacity={0.12} />
-          <path d="M56 452 Q58 440 80 440 L98 440 L98 458 L60 458 Q54 458 56 452 Z" fill={look.shoes} />
-          <path d="M144 452 Q142 440 120 440 L102 440 L102 458 L140 458 Q146 458 144 452 Z" fill={look.shoes} />
+          <g className="char-leg-l">
+            <rect x={64} y={258} width={32} height={190} rx={14} fill={look.pants} />
+            <path d="M56 452 Q58 440 80 440 L98 440 L98 458 L60 458 Q54 458 56 452 Z" fill={look.shoes} />
+          </g>
+          <g className="char-leg-r">
+            <rect x={104} y={258} width={32} height={190} rx={14} fill={look.pants} />
+            <rect x={104} y={258} width={10} height={186} rx={5} fill="#000" opacity={0.12} />
+            <path d="M144 452 Q142 440 120 440 L102 440 L102 458 L140 458 Q146 458 144 452 Z" fill={look.shoes} />
+          </g>
 
           {/* back arm sits behind the torso when holding things */}
-          <Arm side="l" angles={arms.l} look={look} />
+          <Arm side="l" angles={arms.l} look={look} rash={rash} />
 
           {/* torso */}
           <path d="M50 140 Q52 118 76 116 L124 116 Q148 118 150 140 L148 272 Q100 284 52 272 Z" fill={look.shirt} />
           <path d="M50 140 Q52 118 76 116 L84 116 L76 276 Q62 276 52 272 Z" fill={look.shirtShade} opacity={0.75} />
           <path d="M86 116 L100 134 L114 116" fill="none" stroke={look.shirtShade} strokeWidth={5} strokeLinejoin="round" />
+          {look.coat && (
+            <g>
+              <path d="M50 140 Q52 118 76 116 L90 116 L92 344 L54 340 Q50 300 50 140 Z" fill={look.coat} />
+              <path d="M150 140 Q148 118 124 116 L110 116 L108 344 L146 340 Q150 300 150 140 Z" fill={look.coat} />
+              <path d="M50 140 Q52 118 76 116 L80 116 L72 340 L54 340 Q50 300 50 140 Z" fill="#000" opacity={0.08} />
+              <path d="M90 116 L98 150 M110 116 L102 150" stroke="#b9c3bc" strokeWidth={3} strokeLinecap="round" />
+              <rect x={118} y={176} width={20} height={4} rx={2} fill="#b9c3bc" />
+              <rect x={124} y={160} width={4} height={18} rx={2} fill="#0dcf76" />
+            </g>
+          )}
+          {look.lanyard && (
+            <g>
+              <path d="M88 118 L100 172 L112 118" fill="none" stroke="#0dcf76" strokeWidth={4} strokeLinejoin="round" />
+              <rect x={88} y={170} width={24} height={32} rx={4} fill="#f5f7f4" />
+              <rect x={88} y={170} width={24} height={8} rx={3} fill="#0dcf76" />
+              <rect x={93} y={186} width={14} height={3} rx={1.5} fill="#a3a3a3" />
+              <rect x={93} y={192} width={10} height={3} rx={1.5} fill="#a3a3a3" />
+            </g>
+          )}
+          {look.police && (
+            <g>
+              <rect x={56} y={120} width={30} height={9} rx={4} fill="#5b4a2a" />
+              <rect x={114} y={120} width={30} height={9} rx={4} fill="#5b4a2a" />
+              <path d="M126 156 l3.5 7 7.5 1 -5.5 5 1.5 7.5 -7 -3.8 -7 3.8 1.5 -7.5 -5.5 -5 7.5 -1 Z" fill="#f2b544" />
+              <rect x={56} y={250} width={88} height={10} rx={3} fill="#3b2f1c" />
+              <rect x={94} y={248} width={14} height={14} rx={2} fill="#c9a74a" />
+            </g>
+          )}
+          {look.stethoscope && (
+            <g fill="none" stroke="#2b302d" strokeWidth={4} strokeLinecap="round">
+              <path d="M84 118 C74 150 80 178 98 186" />
+              <path d="M116 118 C126 150 120 178 102 186" />
+              <path d="M100 186 L100 204" />
+              <circle cx={100} cy={210} r={7} fill="#c9d1cc" stroke="#2b302d" strokeWidth={3} />
+            </g>
+          )}
+          {rash && (
+            <g className="char-pop" fill={RASH_SPOT}>
+              <circle cx={92} cy={124} r={2.6} />
+              <circle cx={104} cy={128} r={2.2} />
+              <circle cx={98} cy={120} r={2} />
+            </g>
+          )}
 
           {/* head */}
           <g
@@ -180,7 +264,34 @@ export function Character({ look, pose = 'stand', mood = 'happy', height = 480, 
             <ellipse cx={138} cy={80} rx={7} ry={10} fill={look.skinShade} />
             <ellipse cx={100} cy={72} rx={38} ry={44} fill={look.skin} />
             <HairShape look={look} />
+            {fever && (
+              <g>
+                <ellipse cx={77} cy={90} rx={10} ry={6} fill="#ff6b5e" opacity={0.45} />
+                <ellipse cx={123} cy={90} rx={10} ry={6} fill="#ff6b5e" opacity={0.45} />
+                <path d="M126 44 q5 9 0 13 q-5 -4 0 -13" fill="#8ab4cc" className="char-sweat" />
+              </g>
+            )}
+            {rash && (
+              <g className="char-pop" fill={RASH_SPOT}>
+                <circle cx={76} cy={88} r={3} />
+                <circle cx={82} cy={96} r={2.4} />
+                <circle cx={72} cy={97} r={2.2} />
+                <circle cx={124} cy={88} r={3} />
+                <circle cx={118} cy={96} r={2.4} />
+                <circle cx={128} cy={97} r={2.2} />
+                <circle cx={108} cy={52} r={2.2} />
+              </g>
+            )}
             <Face mood={mood} />
+            {look.mustache && <path d="M86 91 Q93 86 100 89 Q107 86 114 91 Q107 95 100 92 Q93 95 86 91 Z" fill={look.hair} />}
+            {look.police && (
+              <g>
+                <path d="M58 46 Q60 18 100 16 Q140 18 142 46 Z" fill="#3b4a5c" />
+                <rect x={58} y={40} width={84} height={12} rx={3} fill="#2a3644" />
+                <path d="M60 52 Q100 66 140 52 L142 58 Q100 74 58 58 Z" fill="#141a20" />
+                <circle cx={100} cy={30} r={6} fill="#f2b544" />
+              </g>
+            )}
             {look.glasses && (
               <g fill="none" stroke="#141414" strokeWidth={3}>
                 <circle cx={86} cy={77} r={11} />
@@ -199,7 +310,7 @@ export function Character({ look, pose = 'stand', mood = 'happy', height = 480, 
           </g>
 
           {/* front arm + held props */}
-          <Arm side="r" angles={arms.r} look={look}>
+          <Arm side="r" angles={arms.r} look={look} rash={rash}>
             {pose === 'phone' && (
               // counter-rotate so the phone stays upright in the hand
               <g style={rot(-(arms.r[0] + arms.r[1]), 148, 266)}>
@@ -217,6 +328,7 @@ export function Character({ look, pose = 'stand', mood = 'happy', height = 480, 
               <rect x={50} y={226} width={100} height={8} rx={3} fill="#9aa59e" />
             </g>
           )}
+        </g>
         </g>
       </svg>
     </div>
@@ -268,4 +380,69 @@ export const VIKRAM: Look = {
   pants: '#3a4148',
   shoes: '#121212',
   glasses: true,
+};
+
+/* ---------------- Pharmacovigilance cast ---------------- */
+
+export const RAVI: Look = {
+  skin: '#b98058',
+  skinShade: '#9b6743',
+  hair: '#15100d',
+  hairStyle: 'short',
+  shirt: '#f2b544',
+  shirtShade: '#cf9530',
+  pants: '#2c3440',
+  shoes: '#121212',
+  mustache: true,
+};
+
+export const DOCTOR: Look = {
+  skin: '#c99068',
+  skinShade: '#ab7550',
+  hair: '#1a1210',
+  hairStyle: 'long',
+  shirt: '#8ab4cc',
+  shirtShade: '#6b93ab',
+  sleeve: '#eef2ef',
+  coat: '#eef2ef',
+  stethoscope: true,
+  pants: '#3a4148',
+  shoes: '#121212',
+  glasses: true,
+};
+
+export const DSA: Look = {
+  skin: '#a8714c',
+  skinShade: '#8c5a38',
+  hair: '#120d0b',
+  hairStyle: 'long',
+  shirt: '#0dcf76',
+  shirtShade: '#0b9c5a',
+  pants: '#27303a',
+  shoes: '#121212',
+  lanyard: true,
+};
+
+export const OFFICER: Look = {
+  skin: '#a56f49',
+  skinShade: '#895836',
+  hair: '#141414',
+  hairStyle: 'short',
+  shirt: '#c8b27a',
+  shirtShade: '#a8935f',
+  pants: '#8f7c4f',
+  shoes: '#1a1410',
+  police: true,
+  mustache: true,
+};
+
+export const CITIZEN: Look = {
+  skin: '#c58a62',
+  skinShade: '#a9704c',
+  hair: '#1d1310',
+  hairStyle: 'curly',
+  shirt: '#8ab4cc',
+  shirtShade: '#6b93ab',
+  pants: '#3a3f46',
+  shoes: '#f1f5ef',
 };

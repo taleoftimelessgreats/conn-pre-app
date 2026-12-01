@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
+import { Camera, SvgPin, type Shots, type View } from '../../engine/Camera';
 import { useAt } from '../../engine/clock';
 import { BOOKING, LEGS, MAP_H, MAP_W, PLACES, RIDE_ROUTE, type Leg, type Pt } from './data';
 
@@ -8,7 +9,7 @@ export type MapMode = 'plan' | 'journey' | 'live' | 'rideease';
 
 export interface CityMapProps {
   mode: MapMode;
-  /** journey: which beat of Scene 5 we're on (0..3) */
+  /** journey: which beat of Scene 5 we're on (0..4) */
   step?: number;
   runId: number;
 }
@@ -47,13 +48,37 @@ export const PLAN_SCHEDULE: Record<string, { at: number; dur: number }> = {
   auto2: { at: 3.7, dur: 0.6 },
 };
 
-/** Journey choreography per Scene 5 beat. The incident panel uses the same numbers. */
+/**
+ * Journey choreography, one entry per Scene 5 beat (one leg each). The camera
+ * spends ~1.2 s travelling to the leg first, so each leg starts after it lands.
+ * The incident panel and trip HUD use the same numbers.
+ */
 export const JOURNEY: { anim: { leg: string; at: number; dur: number }[]; done: string[] }[] = [
-  { anim: [{ leg: 'walk', at: 0.3, dur: 0.8 }, { leg: 'auto1', at: 3.6, dur: 1.8 }], done: [] },
-  { anim: [{ leg: 'bus', at: 0.5, dur: 3.0 }], done: ['walk', 'auto1'] },
+  { anim: [{ leg: 'walk', at: 1.3, dur: 1.8 }], done: [] },
+  { anim: [{ leg: 'auto1', at: 3.2, dur: 2.2 }], done: ['walk'] },
+  { anim: [{ leg: 'bus', at: 1.2, dur: 3.0 }], done: ['walk', 'auto1'] },
   { anim: [], done: ['walk', 'auto1', 'bus'] },
-  { anim: [{ leg: 'auto2', at: 0.4, dur: 1.5 }], done: ['walk', 'auto1', 'bus'] },
+  { anim: [{ leg: 'auto2', at: 1.2, dur: 1.5 }], done: ['walk', 'auto1', 'bus'] },
 ];
+
+/** The whole route. Scene 4 plans on it; Scene 5 ends back on it. */
+export const OVERVIEW: View = { cx: MAP_W / 2, cy: MAP_H / 2, z: 1 };
+
+/**
+ * Camera per Scene 5 beat: zoom into the leg being told, then pan sideways to the
+ * next one. The journey runs east to west, so every move is a lateral glide left.
+ * The last beat pulls back out to the full route after the "CLOSED" stamp lands.
+ */
+export const JOURNEY_SHOTS: Shots[] = [
+  { cx: 1010, cy: 330, z: 2.6 }, // walk: home → auto stand
+  { cx: 900, cy: 430, z: 2.3 }, // auto: auto stand → Jubilee Hills bus stop
+  { cx: 585, cy: 420, z: 1.8 }, // bus: across to HITEC City
+  { cx: 380, cy: 335, z: 2.2 }, // the wait at HITEC City bus stop
+  [{ cx: 290, cy: 290, z: 2.6 }, { ...OVERVIEW, at: 4.4, dur: 2.0 }], // last auto, then the whole day
+];
+
+/** How much map markers resist the zoom: at 2.6x zoom they grow ~1.5x, not 2.6x. */
+const PIN_K = 0.6;
 
 /* ---------------- static city ---------------- */
 
@@ -99,14 +124,18 @@ function City() {
         d="M430 470 C462 438 540 448 602 470 C652 488 684 522 642 548 C592 578 500 562 458 540 C420 520 410 492 430 470 Z"
         fill="var(--map-water)"
       />
-      <text x={540} y={516} textAnchor="middle" style={{ font: 'italic 500 15px var(--font-mono)', fill: 'var(--blue)', opacity: 0.8 }}>
-        Durgam Cheruvu
-      </text>
+      <SvgPin x={540} y={516} k={0.5}>
+        <text textAnchor="middle" style={{ font: 'italic 500 15px var(--font-mono)', fill: 'var(--blue)', opacity: 0.8 }}>
+          Durgam Cheruvu
+        </text>
+      </SvgPin>
       {/* KBR Park */}
       <ellipse cx={952} cy={610} rx={74} ry={46} fill="var(--map-park)" />
-      <text x={952} y={615} textAnchor="middle" style={{ font: '500 14px var(--font-mono)', fill: 'var(--green)', opacity: 0.7, letterSpacing: '0.1em' }}>
-        KBR PARK
-      </text>
+      <SvgPin x={952} y={615} k={0.5}>
+        <text textAnchor="middle" style={{ font: '500 14px var(--font-mono)', fill: 'var(--green)', opacity: 0.7, letterSpacing: '0.1em' }}>
+          KBR PARK
+        </text>
+      </SvgPin>
       <ellipse cx={1120} cy={520} rx={44} ry={30} fill="var(--map-park)" />
       {ROADS.map((r, i) => (
         <path key={i} d={d(r)} fill="none" stroke="var(--map-road)" strokeWidth={14} strokeLinecap="round" strokeLinejoin="round" />
@@ -115,15 +144,11 @@ function City() {
         <path key={`c${i}`} d={d(r)} fill="none" stroke="var(--map-road-core)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
       ))}
       {AREAS.map((a) => (
-        <text
-          key={a.t}
-          x={a.p[0]}
-          y={a.p[1]}
-          textAnchor="middle"
-          style={{ font: '600 16px var(--font-mono)', fill: 'var(--ink-3)', letterSpacing: '0.22em', opacity: 0.75 }}
-        >
-          {a.t}
-        </text>
+        <SvgPin key={a.t} x={a.p[0]} y={a.p[1]} k={0.5}>
+          <text textAnchor="middle" style={{ font: '600 16px var(--font-mono)', fill: 'var(--ink-3)', letterSpacing: '0.22em', opacity: 0.75 }}>
+            {a.t}
+          </text>
+        </SvgPin>
       ))}
     </g>
   );
@@ -143,29 +168,33 @@ function Place({ p, label, sub, anchor = 'start', dx = 18, dy = -14, tone = 'var
   delay?: number;
 }) {
   return (
-    <motion.g initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay, duration: 0.5, ease: EASE }}>
-      <circle cx={p[0]} cy={p[1]} r={11} fill="var(--bg)" stroke={ring} strokeWidth={4} />
-      <text x={p[0] + dx} y={p[1] + dy} textAnchor={anchor} style={{ font: '650 20px var(--font-display)', fill: tone }}>
-        {label}
-      </text>
-      {sub && (
-        <text x={p[0] + dx} y={p[1] + dy + 22} textAnchor={anchor} style={{ font: '500 15px var(--font-mono)', fill: 'var(--ink-3)', letterSpacing: '0.06em' }}>
-          {sub}
+    <SvgPin x={p[0]} y={p[1]} k={PIN_K}>
+      <motion.g initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay, duration: 0.5, ease: EASE }}>
+        <circle r={11} fill="var(--bg)" stroke={ring} strokeWidth={4} />
+        <text x={dx} y={dy} textAnchor={anchor} style={{ font: '650 20px var(--font-display)', fill: tone }}>
+          {label}
         </text>
-      )}
-    </motion.g>
+        {sub && (
+          <text x={dx} y={dy + 22} textAnchor={anchor} style={{ font: '500 15px var(--font-mono)', fill: 'var(--ink-3)', letterSpacing: '0.06em' }}>
+            {sub}
+          </text>
+        )}
+      </motion.g>
+    </SvgPin>
   );
 }
 
 function Badge({ p, text, tone, delay = 0, w }: { p: Pt; text: string; tone: string; delay?: number; w?: number }) {
   const width = w ?? text.length * 11 + 30;
   return (
-    <motion.g initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay, duration: 0.5, ease: EASE }}>
-      <rect x={p[0] - width / 2} y={p[1] - 18} width={width} height={36} rx={18} fill="var(--bg)" stroke={tone} strokeWidth={2} />
-      <text x={p[0]} y={p[1] + 6} textAnchor="middle" style={{ font: '700 17px var(--font-mono)', fill: tone }}>
-        {text}
-      </text>
-    </motion.g>
+    <SvgPin x={p[0]} y={p[1]} k={PIN_K}>
+      <motion.g initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay, duration: 0.5, ease: EASE }}>
+        <rect x={-width / 2} y={-18} width={width} height={36} rx={18} fill="var(--bg)" stroke={tone} strokeWidth={2} />
+        <text y={6} textAnchor="middle" style={{ font: '700 17px var(--font-mono)', fill: tone }}>
+          {text}
+        </text>
+      </motion.g>
+    </SvgPin>
   );
 }
 
@@ -243,21 +272,14 @@ function LegPath({ l, color, width, at, dur, dashed, opacity = 1 }: { l: Leg; co
 function PlanMode() {
   return (
     <g>
+      {/* leg colours match the itinerary panel, which carries the distances (no duplicate badges here) */}
       {LEGS.map((l) => {
         const s = PLAN_SCHEDULE[l.id];
-        const m = mid(l.pts);
-        return (
-          <g key={l.id}>
-            <LegPath l={l} color={MODE_COLOR[l.mode]} width={7} at={s.at} dur={s.dur} />
-            {l.mode !== 'walk' && (
-              <Badge p={[m[0], m[1] - 34]} text={`${l.mode === 'bus' ? 'Bus' : 'Auto'} · ${l.km}`} tone={MODE_COLOR[l.mode]} delay={s.at + s.dur * 0.6} />
-            )}
-          </g>
-        );
+        return <LegPath key={l.id} l={l} color={MODE_COLOR[l.mode]} width={7} at={s.at} dur={s.dur} />;
       })}
-      <g transform={`translate(${PLACES.home.p[0]} ${PLACES.home.p[1]})`}>
+      <SvgPin x={PLACES.home.p[0]} y={PLACES.home.p[1]} k={PIN_K}>
         <Avatar letter="A" />
-      </g>
+      </SvgPin>
     </g>
   );
 }
@@ -268,9 +290,9 @@ function JourneyMode({ step }: { step: number }) {
   const doneLegs = j.done.map(leg);
   const animLegs = j.anim.map((a) => leg(a.leg));
   const futureLegs = LEGS.filter((l) => !j.done.includes(l.id) && !j.anim.some((a) => a.leg === l.id));
-  const start: Pt = anims.length ? anims[0].pts[0] : step === 2 ? PLACES.hitecBus.p : PLACES.home.p;
+  const start: Pt = anims.length ? anims[0].pts[0] : PLACES.hitecBus.p;
   const track = trackFor(anims, start);
-  const waitAt = useAt(step === 3 ? 2.2 : undefined);
+  const missed = useAt(step === 4 ? 2.9 : undefined);
 
   return (
     <g>
@@ -285,44 +307,43 @@ function JourneyMode({ step }: { step: number }) {
       ))}
 
       {/* incident badges accumulate as the day goes wrong */}
-      <Badge p={[mid(leg('auto1').pts)[0] + 70, mid(leg('auto1').pts)[1] - 8]} text="₹300" tone="var(--red)" delay={step === 0 ? 2.4 : 0} />
-      {step >= 1 && <Badge p={[mid(leg('bus').pts)[0], mid(leg('bus').pts)[1] - 36]} text="₹30" tone="var(--blue)" delay={step === 1 ? 2.8 : 0} />}
-      {step >= 2 && (
-        <Badge p={[PLACES.hitecBus.p[0] + 80, PLACES.hitecBus.p[1] - 64]} text="65 min wait" tone="var(--amber)" delay={step === 2 ? 3.6 : 0} />
+      {step >= 1 && <Badge p={[mid(leg('auto1').pts)[0] + 60, mid(leg('auto1').pts)[1] - 8]} text="₹300" tone="var(--red)" delay={step === 1 ? 2.6 : 0} />}
+      {step >= 2 && <Badge p={[mid(leg('bus').pts)[0], mid(leg('bus').pts)[1] - 36]} text="₹30" tone="var(--blue)" delay={step === 2 ? 2.8 : 0} />}
+      {step >= 3 && (
+        <Badge p={[PLACES.hitecBus.p[0] + 80, PLACES.hitecBus.p[1] - 64]} text="65 min wait" tone="var(--amber)" delay={step === 3 ? 4.4 : 0} />
       )}
-      {step >= 3 && <Badge p={[mid(leg('auto2').pts)[0] + 10, mid(leg('auto2').pts)[1] + 44]} text="₹370" tone="var(--red)" delay={1.4} />}
+      {step >= 4 && <Badge p={[mid(leg('auto2').pts)[0] + 10, mid(leg('auto2').pts)[1] + 40]} text="₹370" tone="var(--red)" delay={2.0} />}
 
-      {step === 2 && <RefusingAutos />}
+      {step === 3 && <RefusingAutos />}
 
-      {step === 3 && waitAt && (
-        <motion.g initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.45, ease: EASE }}>
-          <circle cx={PLACES.office.p[0]} cy={PLACES.office.p[1]} r={34} fill="var(--red-dim)" stroke="var(--red)" strokeWidth={3} />
-          <path
-            d={`M${PLACES.office.p[0] - 12} ${PLACES.office.p[1] - 12} l24 24 M${PLACES.office.p[0] + 12} ${PLACES.office.p[1] - 12} l-24 24`}
-            stroke="var(--red)"
-            strokeWidth={5}
-            strokeLinecap="round"
-          />
-        </motion.g>
+      {step === 4 && missed && (
+        <SvgPin x={PLACES.office.p[0]} y={PLACES.office.p[1]} k={PIN_K}>
+          <motion.g initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.45, ease: EASE }}>
+            <circle r={30} fill="var(--red-dim)" stroke="var(--red)" strokeWidth={3} />
+            <path d="M-11 -11 l22 22 M11 -11 l-22 22" stroke="var(--red)" strokeWidth={5} strokeLinecap="round" />
+          </motion.g>
+        </SvgPin>
       )}
 
       <motion.g initial={{ x: start[0], y: start[1] }} animate={{ x: track.x, y: track.y }} transition={track.transition}>
-        {step === 2 && (
-          <motion.circle r={30} fill="none" stroke="var(--amber)" strokeWidth={3} initial={{ scale: 1, opacity: 0.8 }} animate={{ scale: 2.6, opacity: 0 }} transition={{ duration: 1.6, repeat: Infinity }} />
-        )}
-        <Avatar letter="A" fill={step >= 2 ? 'var(--amber)' : 'var(--green)'} />
+        <SvgPin k={PIN_K}>
+          {step === 3 && (
+            <motion.circle r={30} fill="none" stroke="var(--amber)" strokeWidth={3} initial={{ scale: 1, opacity: 0.8 }} animate={{ scale: 2.6, opacity: 0 }} transition={{ duration: 1.6, repeat: Infinity }} />
+          )}
+          <Avatar letter="A" fill={step >= 3 ? 'var(--amber)' : 'var(--green)'} />
+        </SvgPin>
       </motion.g>
     </g>
   );
 }
 
-/** Scene 5 beat 3: autos slow down, refuse, drive off. */
+/** Scene 5, the wait: autos slow down, refuse, drive off. */
 function RefusingAutos() {
   const [bx, by] = PLACES.hitecBus.p;
   const passes = [
-    { at: 0.4, from: [bx + 260, by + 110] as Pt, to: [bx - 250, by - 60] as Pt },
-    { at: 1.6, from: [bx - 240, by + 140] as Pt, to: [bx + 260, by - 80] as Pt },
-    { at: 2.8, from: [bx + 40, by - 260] as Pt, to: [bx - 30, by + 300] as Pt },
+    { at: 1.2, from: [bx + 260, by + 110] as Pt, to: [bx - 250, by - 60] as Pt },
+    { at: 2.4, from: [bx - 240, by + 140] as Pt, to: [bx + 260, by - 80] as Pt },
+    { at: 3.6, from: [bx + 40, by - 260] as Pt, to: [bx - 30, by + 300] as Pt },
   ];
   return (
     <g>
@@ -435,12 +456,12 @@ function RideEaseMode() {
         animate={{ pathLength: 1 }}
         transition={{ delay: BOOKING.routeAt, duration: 1.2, ease: 'easeInOut' }}
       />
-      <Badge p={[m[0] + 20, m[1] - 48]} text="9.2 km · ₹148 · 28 min" tone="var(--green)" delay={BOOKING.routeAt + 1.0} />
+      <Badge p={[m[0] + 20, m[1] - 48]} text="9.2 km" tone="var(--green)" delay={BOOKING.routeAt + 1.0} />
       <Place p={pickup} label="Pickup" sub="Jubilee Hills Check Post" dx={26} dy={48} ring="var(--green)" delay={0.3} />
       <Place p={drop} label="Drop" sub="HITEC City, Cyber Towers" dx={0} dy={-50} anchor="middle" ring="var(--green)" delay={BOOKING.dropTypeAt + 0.9} />
-      <g transform={`translate(${pickup[0]} ${pickup[1]})`}>
+      <SvgPin x={pickup[0]} y={pickup[1]} k={PIN_K}>
         <Avatar letter="K" fill="var(--blue)" />
-      </g>
+      </SvgPin>
       <AnimatePresence>
         {assigned && (
           <motion.g
@@ -461,38 +482,42 @@ function RideEaseMode() {
 
 export function CityMap({ mode, step = 0, runId }: CityMapProps) {
   const showTrip = mode === 'plan' || mode === 'journey';
+  const shots = mode === 'journey' ? JOURNEY_SHOTS[step] : OVERVIEW;
   return (
-    <div className="card" style={{ width: MAP_W, height: MAP_H, overflow: 'hidden', borderRadius: 28 }}>
-      <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} width={MAP_W} height={MAP_H} style={{ display: 'block' }}>
-        <City />
-        <AnimatePresence>
-          {showTrip && (
-            <motion.g key="trip-places" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <Place p={PLACES.home.p} label="Home" sub="Jubilee Hills" dx={0} dy={-46} anchor="middle" delay={0.2} />
-              <Place p={PLACES.autoStand.p} label="Auto stand" dx={22} dy={40} />
-              <Place p={PLACES.jhBus.p} label="Jubilee Hills" sub="Bus Stop" dx={24} dy={44} delay={0.1} />
-              <Place p={PLACES.hitecBus.p} label="HITEC City" sub="Bus Stop" dx={-22} dy={56} anchor="end" delay={0.1} />
-              <Place
-                p={PLACES.office.p}
-                label="Interview"
-                sub="Deloitte · 10:30 AM"
-                dx={0}
-                dy={-64}
-                anchor="middle"
-                ring={mode === 'journey' && step === 3 ? 'var(--red)' : 'var(--green)'}
-                delay={0.2}
-              />
-            </motion.g>
-          )}
-        </AnimatePresence>
-        {/* keyed swap: finished legs redraw statically, so beat changes are seamless */}
-        <g key={`${mode}-${mode === 'journey' ? step : 0}-${runId}`}>
-          {mode === 'plan' && <PlanMode />}
-          {mode === 'journey' && <JourneyMode step={step} />}
-          {mode === 'live' && <LiveMode />}
-          {mode === 'rideease' && <RideEaseMode />}
-        </g>
-      </svg>
+    <div className="card" style={{ width: MAP_W, height: MAP_H, overflow: 'hidden', borderRadius: 28, position: 'relative' }}>
+      {/* the map is one world: the camera zooms into each leg and pans between them */}
+      <Camera width={MAP_W} height={MAP_H} shots={shots} bounds={{ x0: 0, y0: 0, x1: MAP_W, y1: MAP_H }}>
+        <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} width={MAP_W} height={MAP_H} style={{ display: 'block', position: 'absolute', left: 0, top: 0, overflow: 'visible' }}>
+          <City />
+          <AnimatePresence>
+            {showTrip && (
+              <motion.g key="trip-places" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <Place p={PLACES.home.p} label="Home" sub="Jubilee Hills" dx={0} dy={-46} anchor="middle" delay={0.2} />
+                <Place p={PLACES.autoStand.p} label="Auto stand" dx={22} dy={40} />
+                <Place p={PLACES.jhBus.p} label="Jubilee Hills" sub="Bus Stop" dx={24} dy={44} delay={0.1} />
+                <Place p={PLACES.hitecBus.p} label="HITEC City" sub="Bus Stop" dx={-22} dy={56} anchor="end" delay={0.1} />
+                <Place
+                  p={PLACES.office.p}
+                  label="Interview"
+                  sub="Deloitte · 10:30 AM"
+                  dx={0}
+                  dy={-64}
+                  anchor="middle"
+                  ring={mode === 'journey' && step === 4 ? 'var(--red)' : 'var(--green)'}
+                  delay={0.2}
+                />
+              </motion.g>
+            )}
+          </AnimatePresence>
+          {/* keyed swap: finished legs redraw statically, so beat changes are seamless */}
+          <g key={`${mode}-${mode === 'journey' ? step : 0}-${runId}`}>
+            {mode === 'plan' && <PlanMode />}
+            {mode === 'journey' && <JourneyMode step={step} />}
+            {mode === 'live' && <LiveMode />}
+            {mode === 'rideease' && <RideEaseMode />}
+          </g>
+        </svg>
+      </Camera>
     </div>
   );
 }

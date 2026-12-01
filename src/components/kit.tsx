@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import type { CSSProperties, ReactNode } from 'react';
-import { useAt, useCountUp } from '../../../engine/clock';
+import { useAt, useCountUp } from '../engine/clock';
 
 export const EASE = [0.16, 1, 0.3, 1] as const;
 

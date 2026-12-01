@@ -82,3 +82,11 @@ export const IconClose = () => (
     <path d="M18 6L6 18M6 6l12 12" />
   </svg>
 );
+
+export const IconHome = () => (
+  <svg {...base}>
+    <path d="M3 10.5 12 3l9 7.5" />
+    <path d="M5.5 9v11h13V9" />
+    <path d="M10 20v-6h4v6" />
+  </svg>
+);

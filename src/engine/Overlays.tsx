@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import type { ModuleDef, SceneDef } from './types';
 import { perBeat } from './types';
-import { IconClose } from './chromeIcons';
+import { IconClose, IconHome } from './chromeIcons';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -10,18 +10,18 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 /* Scene index                                                         */
 /* ------------------------------------------------------------------ */
 
-const UPCOMING = ['SELECT · reading data back', 'DELETE · removing rows', 'JOINs · riders meet drivers', 'ETL pipelines · rides to dashboards'];
-
 export function SceneIndex({
   mod,
   current,
   onPick,
   onClose,
+  onHome,
 }: {
   mod: ModuleDef;
   current: number;
   onPick: (i: number) => void;
   onClose: () => void;
+  onHome?: () => void;
 }) {
   const [sel, setSel] = useState(current);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -73,14 +73,21 @@ export function SceneIndex({
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 24 }}>
           <div>
             <div className="label green" style={{ fontSize: 13 }}>
-              Module · {mod.scenes.filter((s) => s.number > 0).length} scenes + cover
+              {mod.scenes.filter((s) => s.number > 0).length} scenes + cover
             </div>
             <h1 style={{ margin: '10px 0 0', fontSize: 44, fontWeight: 700, letterSpacing: '-0.02em' }}>{mod.title}</h1>
             <div style={{ color: 'var(--ink-2)', fontSize: 18, marginTop: 6 }}>{mod.subtitle}</div>
           </div>
-          <button className="ctl" onClick={onClose} aria-label="Close scene index">
-            <IconClose /> <span>Esc</span>
-          </button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {onHome && (
+              <button className="ctl" onClick={onHome} aria-label="All domains">
+                <IconHome /> <span>All domains</span>
+              </button>
+            )}
+            <button className="ctl" onClick={onClose} aria-label="Close scene index">
+              <IconClose /> <span>Esc</span>
+            </button>
+          </div>
         </div>
 
         {groups.map((g) => (
@@ -131,12 +138,13 @@ export function SceneIndex({
           </section>
         ))}
 
+        {mod.upcoming && mod.upcoming.length > 0 && (
         <section style={{ marginTop: 40 }}>
           <div className="label" style={{ fontSize: 13, marginBottom: 12 }}>
-            Next modules · plug into the same story
+            Coming next in this domain
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${COLS}, 1fr)`, gap: 12 }}>
-            {UPCOMING.map((u) => (
+            {mod.upcoming.map((u) => (
               <div
                 key={u}
                 style={{
@@ -152,6 +160,7 @@ export function SceneIndex({
             ))}
           </div>
         </section>
+        )}
       </div>
     </motion.div>
   );

@@ -20,7 +20,7 @@ import {
 import type { Cast } from '../cast';
 import { PLAN_SCHEDULE } from '../CityMap';
 import { CAL_DAYS, CAL_FIRST_WEEKDAY, CAL_MONTH, COMPANIES, INTERVIEWS, LEGS, TRIP } from '../data';
-import { At, Box, Bubble, Count, EASE, Reveal, StatTile, fmtClock, fmtDuration } from './kit';
+import { At, Box, Bubble, Count, EASE, Reveal, StatTile, fmtClock, fmtDuration } from '../../../components/kit';
 
 const ACT1 = { n: 1, title: 'The Problem' };
 
@@ -58,17 +58,6 @@ function CoverLayer() {
       </Box>
       <Box x={1130} y={250}>
         <CoverGraphic />
-      </Box>
-      <Box x={96} y={950}>
-        <Reveal t={1.4}>
-          <div className="mono" style={{ fontSize: 18, color: 'var(--ink-3)', display: 'flex', alignItems: 'center', gap: 14, letterSpacing: '0.06em' }}>
-            <span>13 SCENES · 3 ACTS</span>
-            <span style={{ width: 40, height: 1, background: 'var(--rule)' }} />
-            <span>
-              PRESS <kbd>→</kbd> TO BEGIN · <kbd>G</kbd> SCENE INDEX · <kbd>H</kbd> SHORTCUTS
-            </span>
-          </div>
-        </Reveal>
       </Box>
     </>
   );
@@ -151,28 +140,15 @@ function ProfileLine({ k, v, t, tone }: { k: string; v: string; t: number; tone?
 }
 
 function IntroLayer() {
+  // The headline names him; the record card carries the rest.
   return (
-    <Box x={980} y={250} w={840}>
-      <Reveal t={0.3}>
-        <div style={{ fontSize: 150, fontWeight: 800, letterSpacing: '-0.05em', lineHeight: 1 }}>Arjun</div>
-      </Reveal>
-      <Reveal t={0.6}>
-        <div style={{ fontSize: 36, color: 'var(--ink-2)', marginTop: 18, lineHeight: 1.35 }}>Just graduated. Ready to start his career.</div>
-      </Reveal>
-      <Reveal t={1.0}>
-        <div className="card" style={{ marginTop: 40, padding: '26px 32px' }}>
-          <ProfileLine k="degree" v="B.Tech, Computer Science" t={1.2} />
-          <ProfileLine k="class_of" v="2025" t={2.0} />
-          <ProfileLine k="home" v="Jubilee Hills, Hyderabad" t={2.3} />
+    <Box x={980} y={330} w={840}>
+      <Reveal t={0.4}>
+        <div className="card" style={{ padding: '30px 36px' }}>
+          <ProfileLine k="degree" v="B.Tech, Computer Science" t={1.0} />
+          <ProfileLine k="class_of" v="2025" t={1.9} />
+          <ProfileLine k="home" v="Jubilee Hills, Hyderabad" t={2.2} />
           <ProfileLine k="status" v="looking_for_first_job" t={3.1} tone="var(--green)" />
-        </div>
-      </Reveal>
-      <Reveal t={4.4}>
-        <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
-          <span className="chip">
-            <PinIcon size={20} color="var(--green)" /> Jubilee Hills, Hyderabad
-          </span>
-          <span className="chip green">Day 1 of the job hunt</span>
         </div>
       </Reveal>
     </Box>
@@ -209,10 +185,8 @@ function ApplicationsLayer() {
       <Box x={LIST.x} y={LIST.y} w={LIST.w} h={LIST.head + COMPANIES.length * LIST.rowH + 16} className="card" style={{ overflow: 'hidden' }}>
         <div style={{ height: LIST.head, display: 'flex', alignItems: 'center', padding: '0 30px', borderBottom: '1px solid var(--rule)', gap: 16 }}>
           <MailIcon size={30} color="var(--green)" />
-          <span style={{ fontSize: 30, fontWeight: 700 }}>Applied</span>
-          <span style={{ flex: 1 }} />
-          <span className="mono tnum" style={{ fontSize: 26, color: 'var(--ink-2)' }}>
-            <span style={{ color: 'var(--ink)', fontWeight: 700 }}>{landed + 1}</span> applications sent
+          <span className="tnum" style={{ fontSize: 30, fontWeight: 700 }}>
+            {landed + 1} applications sent
           </span>
         </div>
       </Box>
@@ -237,8 +211,8 @@ function ApplicationsLayer() {
                 <div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.1 }}>{c.name}</div>
                 <div style={{ fontSize: 19, color: 'var(--ink-3)', marginTop: 3, whiteSpace: 'nowrap' }}>{c.role}</div>
               </div>
-              <span className="chip green" style={{ fontSize: 18 }}>
-                <CheckIcon size={18} color="var(--green)" /> Applied
+              <span aria-label="sent" style={{ width: 44, height: 44, borderRadius: 22, background: 'var(--green-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                <CheckIcon size={24} color="var(--green)" />
               </span>
             </div>
           </motion.div>
@@ -360,7 +334,7 @@ function InterviewsLayer() {
                 style={{ position: 'absolute', left: 0 * CELL_W + 6, top: 1 * CELL_H - 50, zIndex: 3 }}
               >
                 <span className="chip" style={{ background: 'var(--bg)', borderColor: 'var(--green)', color: 'var(--ink)', fontSize: 18 }}>
-                  First interview · Mon 7 Jul · HITEC City
+                  First up
                 </span>
               </motion.div>
             )}
@@ -424,10 +398,9 @@ function RouteLayer() {
     <Box x={PANEL.x} y={PANEL.y} w={PANEL.w} h={PANEL.h} className="card" style={{ padding: '28px 30px', display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <RouteIcon size={30} color="var(--green)" />
-        <span style={{ fontSize: 30, fontWeight: 750 }}>The plan</span>
-      </div>
-      <div className="mono" style={{ fontSize: 19, color: 'var(--ink-2)', marginTop: 10 }}>
-        Leave {TRIP.leave} · Interview {TRIP.interview}
+        <span className="mono" style={{ fontSize: 22, color: 'var(--ink-2)' }}>
+          Leave <b style={{ color: 'var(--ink)' }}>{TRIP.leave}</b>
+        </span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 26 }}>
         {LEGS.map((l) => {
@@ -487,11 +460,11 @@ export const route: SceneDef<Cast> = {
 /* Scene 5: The journey goes wrong (4 beats)                           */
 /* ================================================================== */
 
-/** [from, to, start, duration] per beat, for the trip HUD counters */
+/** [from, to, start, duration] per beat (one leg each), for the trip HUD. Timings match JOURNEY in CityMap. */
 const HUD = {
-  clock: [[0, 25, 0.3, 5.1], [25, 60, 0.5, 3.0], [60, 125, 0.4, 3.6], [125, 135, 0.4, 1.5]],
-  spent: [[0, 300, 2.7, 0.6], [300, 330, 2.9, 0.4], [330, 330, 0, 0.1], [330, 700, 1.0, 0.7]],
-  km: [[0, 5.3, 0.3, 5.1], [5.3, 13.3, 0.5, 3.0], [13.3, 13.3, 0, 0.1], [13.3, 15.3, 0.4, 1.5]],
+  clock: [[0, 5, 1.3, 1.8], [5, 25, 3.2, 2.2], [25, 60, 1.2, 3.0], [60, 125, 1.0, 3.6], [125, 135, 1.2, 1.5]],
+  spent: [[0, 0, 0, 0.1], [0, 300, 2.7, 0.6], [300, 330, 2.9, 0.4], [330, 330, 0, 0.1], [330, 700, 2.0, 0.7]],
+  km: [[0, 0.3, 1.3, 1.8], [0.3, 5.3, 3.2, 2.2], [5.3, 13.3, 1.2, 3.0], [13.3, 13.3, 0, 0.1], [13.3, 15.3, 1.2, 1.5]],
 } as const;
 
 function HudRow({ icon, label, children, tone }: { icon: ReactNode; label: string; children: ReactNode; tone?: string }) {
@@ -542,12 +515,30 @@ function TripHud({ beat }: { beat: number }) {
   );
 }
 
+function Where({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 22, color: 'var(--ink-2)' }}>{icon} {children}</div>;
+}
+
+function IncidentWalk() {
+  return (
+    <>
+      <Where icon={<WalkIcon size={30} color="var(--ink-2)" />}>Home → Auto stand</Where>
+      <Reveal t={1.4} style={{ marginTop: 22 }}>
+        <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.25 }}>A five-minute walk. Bag packed, CV printed.</div>
+      </Reveal>
+      <Reveal t={2.6} style={{ marginTop: 22 }}>
+        <span className="chip green" style={{ fontSize: 18 }}>
+          <CheckIcon size={16} color="var(--green)" /> On plan
+        </span>
+      </Reveal>
+    </>
+  );
+}
+
 function IncidentAuto() {
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 22, color: 'var(--ink-2)' }}>
-        <AutoIcon size={30} color="var(--amber)" /> Auto stand · 8:50 AM
-      </div>
+      <Where icon={<AutoIcon size={30} color="var(--amber)" />}>Auto stand → Jubilee Hills bus stop</Where>
       <Reveal t={1.2} style={{ marginTop: 18 }}>
         <Bubble tone="var(--amber)" ink="#000" style={{ fontSize: 40 }}>
           “Bus stop? ₹300.”
@@ -555,20 +546,15 @@ function IncidentAuto() {
       </Reveal>
       <Reveal t={1.9} style={{ marginTop: 30 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 22, padding: '8px 0', color: 'var(--ink-2)' }}>
-          <span>Fair meter fare · 5 km</span>
+          <span>Meter fare · 5 km</span>
           <span className="tnum" style={{ fontWeight: 700, color: 'var(--ink)' }}>
             ≈ ₹85
           </span>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 22, padding: '8px 0', color: 'var(--ink-2)' }}>
-          <span>Quoted, no meter</span>
-          <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-            <span className="chip red" style={{ fontSize: 16, padding: '4px 10px' }}>
-              3.5×
-            </span>
-            <span className="tnum" style={{ fontWeight: 700, color: 'var(--ink)' }}>
-              ₹300
-            </span>
+          <span>Quoted</span>
+          <span className="chip red" style={{ fontSize: 16, padding: '4px 10px' }}>
+            3.5×
           </span>
         </div>
       </Reveal>
@@ -582,20 +568,16 @@ function IncidentAuto() {
 function IncidentBus() {
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 22, color: 'var(--ink-2)' }}>
-        <BusIcon size={30} color="var(--blue)" /> City bus · 9:10 AM
-      </div>
-      <Reveal t={0.6} style={{ marginTop: 18 }}>
-        <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.25 }}>8 km in a packed bus, crawling through traffic.</div>
-      </Reveal>
-      <Reveal t={1.6} style={{ marginTop: 22 }}>
-        <div style={{ display: 'flex', gap: 10 }}>
+      <Where icon={<BusIcon size={30} color="var(--blue)" />}>Jubilee Hills → HITEC City</Where>
+      <Reveal t={1.0} style={{ marginTop: 22 }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <span className="chip blue">Ticket ₹30</span>
-          <span className="chip">35 min, not 25</span>
+          <span className="chip">Packed</span>
+          <span className="chip amber">35 min, not 25</span>
         </div>
       </Reveal>
-      <Reveal t={3.0} style={{ marginTop: 22 }}>
-        <div style={{ fontSize: 24, color: 'var(--ink-2)' }}>9:45 AM. HITEC City Bus Stop. One short auto ride left.</div>
+      <Reveal t={3.4} style={{ marginTop: 26 }}>
+        <div style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.3 }}>One short auto ride left.</div>
       </Reveal>
     </>
   );
@@ -605,19 +587,17 @@ function IncidentWait() {
   const lines = ['“Cyber Towers? Not going.”', '“Not that side, sir.”', '“₹400. Take it or leave it.”'];
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 22, color: 'var(--ink-2)' }}>
-        <AlertIcon size={30} color="var(--amber)" /> No autos willing to go
-      </div>
+      <Where icon={<PinIcon size={30} color="var(--amber)" />}>HITEC City bus stop</Where>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 18 }}>
         {lines.map((l, i) => (
-          <Reveal key={l} t={1.1 + i * 1.2} dx={i % 2 ? -20 : 20} dy={0}>
+          <Reveal key={l} t={1.5 + i * 1.2} dx={i % 2 ? -20 : 20} dy={0}>
             <Bubble tone="var(--surface-3)" tail={i % 2 ? 'right' : 'left'} style={{ fontSize: 25 }}>
               {l}
             </Bubble>
           </Reveal>
         ))}
       </div>
-      <Reveal t={4.2} style={{ marginTop: 22 }}>
+      <Reveal t={4.4} style={{ marginTop: 22 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <ClockIcon size={40} color="var(--amber)" />
           <span className="tnum" style={{ fontSize: 50, fontWeight: 800 }}>65 min</span>
@@ -631,13 +611,11 @@ function IncidentWait() {
 function IncidentMissed() {
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 22, color: 'var(--ink-2)' }}>
-        <AutoIcon size={30} color="var(--amber)" /> One driver agrees · ₹370
-      </div>
-      <Reveal t={0.8} style={{ marginTop: 18 }}>
+      <Where icon={<AutoIcon size={30} color="var(--amber)" />}>Bus stop → Deloitte office</Where>
+      <Reveal t={1.6} style={{ marginTop: 18 }}>
         <div style={{ fontSize: 34, fontWeight: 700 }}>11:00 AM. He reaches the office.</div>
       </Reveal>
-      <At t={2.2}>
+      <At t={2.9}>
         <motion.div
           initial={{ scale: 1.6, opacity: 0, rotate: -12 }}
           animate={{ scale: 1, opacity: 1, rotate: -6 }}
@@ -645,7 +623,7 @@ function IncidentMissed() {
           style={{ marginTop: 34, border: '5px solid var(--red)', borderRadius: 18, padding: '18px 22px', color: 'var(--red)', textAlign: 'center' }}
         >
           <div className="mono" style={{ fontSize: 20, letterSpacing: '0.1em' }}>
-            DELOITTE · 10:30 AM SLOT
+            10:30 AM SLOT
           </div>
           <div style={{ fontSize: 58, fontWeight: 850, letterSpacing: '0.04em', lineHeight: 1.1 }}>CLOSED</div>
         </motion.div>
@@ -654,18 +632,21 @@ function IncidentMissed() {
   );
 }
 
+const INCIDENTS = [IncidentWalk, IncidentAuto, IncidentBus, IncidentWait, IncidentMissed];
+
 function JourneyLayer({ beat }: LayerProps) {
-  const Incident = [IncidentAuto, IncidentBus, IncidentWait, IncidentMissed][beat];
+  const Incident = INCIDENTS[beat];
   return (
     <Box x={PANEL.x} y={PANEL.y} w={PANEL.w} h={PANEL.h} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <TripHud key={beat} beat={beat} />
       <div className="card" style={{ flex: 1, padding: '24px 28px', overflow: 'hidden', position: 'relative' }}>
+        {/* the card content pans left with the map camera (the journey runs east to west) */}
         <AnimatePresence initial={false}>
           <motion.div
             key={beat}
-            initial={{ opacity: 0, x: 30 }}
-            animate={{ opacity: 1, x: 0, transition: { duration: 0.45, ease: EASE, delay: 0.15 } }}
-            exit={{ opacity: 0, x: -30, transition: { duration: 0.2 } }}
+            initial={{ opacity: 0, x: 60 }}
+            animate={{ opacity: 1, x: 0, transition: { duration: 0.9, ease: [0.65, 0, 0.35, 1], delay: 0.2 } }}
+            exit={{ opacity: 0, x: -60, transition: { duration: 0.5, ease: [0.65, 0, 0.35, 1] } }}
             style={{ position: 'absolute', inset: '24px 28px' }}
           >
             <Incident />
@@ -681,20 +662,26 @@ export const journey: SceneDef<Cast> = {
   number: 5,
   act: ACT1,
   title: 'The journey goes wrong',
-  beats: 4,
-  headline: ['The auto driver quotes ₹300 for 5 km.', 'The bus crawls to HITEC City.', 'Then, no auto will take him.', 'He makes it. The slot is gone.'],
+  beats: 5,
+  headline: [
+    '8:45 AM. Arjun sets off.',
+    'The auto driver refuses the meter.',
+    'The bus crawls through traffic.',
+    'Then, no auto will take him.',
+    'One driver finally agrees, for ₹370.',
+  ],
   notes: [
+    'The camera follows each leg. First the easy part: a five-minute walk to the auto stand. Everything is on plan. Press → for the auto.',
     'A fair meter fare for 5 km is about ₹85. He is quoted ₹300 with no meter. He is short on time, so he pays. Press → for the bus.',
-    'The bus is ₹30, but packed and slow: 35 minutes. He still has 45 minutes to spare. Press → .',
+    'The bus is ₹30, but packed and slow: 35 minutes instead of 25. He still has time. Press →.',
     'At HITEC City bus stop, drivers refuse the destination or name absurd prices. Over an hour passes. Press →.',
-    'One driver finally agrees, for ₹370. He reaches at 11:00. The 10:30 slot is closed. Let that land before moving on.',
+    'One driver finally agrees, for ₹370. He reaches at 11:00. The 10:30 slot is closed. The camera pulls back to the whole route. Let that land before moving on.',
   ],
   cast: (beat) => ({
     map: { ...MAP_POSE, mode: 'journey', step: beat },
   }),
   Layer: JourneyLayer,
 };
-
 
 /* ================================================================== */
 /* Scene 6: The cost (counters)                                        */
@@ -746,7 +733,7 @@ function CostLayer() {
       </Box>
       <Box x={560} y={500} w={1264} className="card" style={{ padding: '26px 36px' }}>
         <div className="label" style={{ fontSize: 16, marginBottom: 10 }}>
-          Trip receipt · Home → HITEC City
+          Where the money went
         </div>
         {RECEIPT.map((r, i) => (
           <Reveal key={r.label} t={1.4 + i * 0.35} dx={-20} dy={0}>
@@ -761,11 +748,6 @@ function CostLayer() {
         ))}
         <Reveal t={2.6}>
           <div style={{ height: 2, background: 'var(--rule)', margin: '10px 0' }} />
-          <div className="mono" style={{ display: 'flex', alignItems: 'baseline', fontSize: 30, padding: '6px 0', gap: 14, fontWeight: 750 }}>
-            <span>Total · 15 km · 2h 15m</span>
-            <span style={{ flex: 1 }} />
-            <span className="tnum">₹700</span>
-          </div>
           <div className="mono" style={{ display: 'flex', alignItems: 'center', fontSize: 26, padding: '10px 0 0', gap: 14 }}>
             <span style={{ color: 'var(--ink-2)' }}>Interview</span>
             <span style={{ flex: 1 }} />

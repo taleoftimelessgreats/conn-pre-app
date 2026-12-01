@@ -26,6 +26,12 @@ export interface SceneDef<Cast = unknown> {
   Layer?: ComponentType<LayerProps>;
   /** Rendered beneath the persistent cast (backdrops). */
   Backdrop?: ComponentType<LayerProps>;
+  /**
+   * For camera-driven modules: scene-only visuals drawn INSIDE the world, in world
+   * coordinates, so they travel and zoom with the camera (a flying report, a rash
+   * close-up label). `Layer` stays fixed to the screen.
+   */
+  WorldLayer?: ComponentType<LayerProps>;
 }
 
 export interface ActInfo {
@@ -46,9 +52,12 @@ export interface StageProps<Cast> {
 }
 
 export interface ModuleDef<Cast = any> {
+  /** URL slug: #/<id>/<scene-id>/<beat> */
   id: string;
   title: string;
   subtitle: string;
+  /** Labels for the scene index's "coming next" row (optional). */
+  upcoming?: string[];
   scenes: SceneDef<Cast>[];
   Stage: ComponentType<StageProps<Cast>>;
 }

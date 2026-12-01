@@ -3,7 +3,7 @@ import { useBeatTime } from '../../../engine/clock';
 import type { SceneDef } from '../../../engine/types';
 import { ArrowUpIcon, VEHICLE_ICON } from '../../../components/icons';
 import type { Cast } from '../cast';
-import { At, Box, Count, EASE, Reveal } from './kit';
+import { At, Box, Count, EASE, Reveal } from '../../../components/kit';
 
 const ACT2 = { n: 2, title: 'The Solution' };
 
@@ -16,7 +16,7 @@ const FARE_MODEL = [
   { type: 'Auto' as const, base: 28, perKm: 13, note: 'up to 3 riders' },
   { type: 'Cab' as const, base: 52, perKm: 20, note: 'up to 4 riders · AC' },
 ];
-const ARJUN_KM = 15;
+/** Arjun's 15 km trip as one auto: 28 + 13 x 15 = ₹223 (the callout below). */
 
 function BuildingLayer() {
   return (
@@ -29,7 +29,6 @@ function BuildingLayer() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {FARE_MODEL.map((f, i) => {
           const Icon = VEHICLE_ICON[f.type];
-          const fare = Math.round(f.base + f.perKm * ARJUN_KM);
           return (
             <Reveal key={f.type} t={1.6 + i * 0.3} dx={40} dy={0}>
               <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 22, padding: '20px 26px' }}>
@@ -42,14 +41,6 @@ function BuildingLayer() {
                     ₹{f.base} base + ₹{f.perKm}/km
                   </div>
                   <div style={{ fontSize: 16, color: 'var(--ink-3)', marginTop: 2 }}>{f.note}</div>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div className="mono" style={{ fontSize: 14, color: 'var(--ink-3)' }}>
-                    15 km
-                  </div>
-                  <div className="tnum" style={{ fontSize: 36, fontWeight: 750 }}>
-                    ₹{fare}
-                  </div>
                 </div>
               </div>
             </Reveal>

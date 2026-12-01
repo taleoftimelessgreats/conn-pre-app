@@ -16,6 +16,7 @@ export const dataEngineering: ModuleDef<Cast> = {
   id: 'data-engineering',
   title: 'Data Engineering',
   subtitle: 'One ride across Hyderabad, from a missed interview to INSERT and UPDATE.',
+  upcoming: ['SELECT · reading data back', 'DELETE · removing rows', 'JOINs · riders meet drivers', 'ETL pipelines · rides to dashboards'],
   scenes: [cover, intro, applications, interviews, route, journey, cost, building, live, onboarding, database, insert, booking, update],
   Stage: DataEngineeringStage,
 };

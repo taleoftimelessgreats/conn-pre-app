@@ -1,13 +1,14 @@
-import { AnimatePresence, motion } from 'framer-motion';
-import type { ReactNode } from 'react';
+import { AnimatePresence, motion, type Variants } from 'framer-motion';
+import { useContext, type ReactNode } from 'react';
 import { useAt, useBeatTime, useCue } from '../../engine/clock';
+import { PAN_T, PanContext, panVariants, usePan, type PanDir } from '../../engine/pan';
 import { perBeat, type StageProps } from '../../engine/types';
 import { ARJUN, Character, KIRAN, SNEHA, VIKRAM, type Look } from '../../components/Character';
 import { DataTable, type Row } from '../../components/DataTable';
 import { Phone } from '../../components/Phone';
 import { SqlPanel } from '../../components/SqlPanel';
+import { BrandBar, Headline } from '../../components/StageChrome';
 import { Swap } from '../../components/Swap';
-import { Wordmark } from '../../components/Wordmark';
 import { CityMap } from './CityMap';
 import { PhoneScreen } from './PhoneScreens';
 import type { Cast, CharCast, Pose, SqlId, TableVariant } from './cast';
@@ -41,28 +42,38 @@ export const EASE = [0.16, 1, 0.3, 1] as const;
 /* Actor: a persistent element that glides between poses               */
 /* ------------------------------------------------------------------ */
 
+const GLIDE_T = { duration: 1.1, ease: EASE };
+
+/**
+ * On a scene change, actors that enter or leave ride the pan (in from one side, out
+ * the other). Actors present in both scenes glide to their new pose on the same
+ * camera curve. Within a scene, entrances keep their small rise-and-fade.
+ */
 function Actor({ id, pose, z, children }: { id: string; pose?: Pose; z: number; children: ReactNode }) {
+  const dir = useContext(PanContext);
+  const variants: Variants | undefined = pose && {
+    enter: (d: PanDir) =>
+      d.x
+        ? { x: pose.x + d.x * 1920, y: pose.y, scale: pose.scale ?? 1, opacity: pose.opacity ?? 1 }
+        : { x: pose.x + (pose.from?.dx ?? 0), y: pose.y + (pose.from?.dy ?? 50), scale: pose.scale ?? 1, opacity: 0 },
+    exit: (d: PanDir) =>
+      d.x
+        ? { x: pose.x - d.x * 1920, transition: PAN_T }
+        : { x: pose.x + (pose.from?.dx ?? 0), y: pose.y + (pose.from?.dy ?? 50), opacity: 0, transition: { duration: 0.5, ease: EASE } },
+  };
   return (
-    <AnimatePresence>
+    <AnimatePresence custom={dir}>
       {pose && (
         <motion.div
           key={id}
           className="actor"
           style={{ zIndex: z, originX: 0, originY: 0 }}
-          initial={{
-            x: pose.x + (pose.from?.dx ?? 0),
-            y: pose.y + (pose.from?.dy ?? 50),
-            scale: pose.scale ?? 1,
-            opacity: 0,
-          }}
+          custom={dir}
+          variants={variants}
+          initial="enter"
           animate={{ x: pose.x, y: pose.y, scale: pose.scale ?? 1, opacity: pose.opacity ?? 1 }}
-          exit={{
-            x: pose.x + (pose.from?.dx ?? 0),
-            y: pose.y + (pose.from?.dy ?? 50),
-            opacity: 0,
-            transition: { duration: 0.5, ease: EASE },
-          }}
-          transition={{ duration: 1.1, ease: EASE }}
+          exit="exit"
+          transition={dir.x ? PAN_T : GLIDE_T}
         >
           {children}
         </motion.div>
@@ -296,71 +307,10 @@ function SqlActor({ id, width, fontSize, startAt }: { id: SqlId; width: number; 
 }
 
 /* ------------------------------------------------------------------ */
-/* Headline + brand chrome                                             */
-/* ------------------------------------------------------------------ */
-
-function Headline({ kicker, text }: { kicker?: string; text?: string }) {
-  return (
-    // Old and new headlines overlap (absolute) during the crossfade: no "wait" mode to stall on fast clicks.
-    <div style={{ position: 'absolute', left: 96, top: 58, width: 1500, height: 110, zIndex: 8, pointerEvents: 'none' }}>
-      <AnimatePresence initial={false}>
-        {kicker && (
-          <motion.div
-            key={kicker}
-            className="label green"
-            initial={{ opacity: 0, x: -16 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, transition: { duration: 0.2 } }}
-            transition={{ duration: 0.5, ease: EASE }}
-            style={{ position: 'absolute', left: 0, top: 0, fontSize: 20, height: 30, whiteSpace: 'nowrap' }}
-          >
-            {kicker}
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <AnimatePresence initial={false}>
-        {text && (
-          <motion.h1
-            key={text}
-            initial={{ opacity: 0, y: 24, filter: 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: -12, filter: 'blur(4px)', transition: { duration: 0.22 } }}
-            transition={{ duration: 0.7, ease: EASE, delay: 0.16 }}
-            style={{ position: 'absolute', left: 0, top: 38, whiteSpace: 'nowrap', margin: 0, fontSize: 54, lineHeight: 1.1, fontWeight: 750, letterSpacing: '-0.025em', color: 'var(--ink)' }}
-          >
-            {text}
-          </motion.h1>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-function BrandBar({ show, label }: { show: boolean; label: string }) {
-  return (
-    <AnimatePresence>
-      {show && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          style={{ position: 'absolute', right: 96, top: 66, zIndex: 8, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 12, pointerEvents: 'none' }}
-        >
-          <Wordmark size={30} />
-          <span className="mono" style={{ fontSize: 14, letterSpacing: '0.14em', color: 'var(--ink-3)' }}>
-            {label}
-          </span>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* Stage                                                               */
 /* ------------------------------------------------------------------ */
 
-export function DataEngineeringStage({ scene, beat, runId }: StageProps<Cast>) {
+export function DataEngineeringStage({ scene, sceneIndex, beat, runId }: StageProps<Cast>) {
   const cast = scene.cast(beat);
   const Layer = scene.Layer;
   const Backdrop = scene.Backdrop;
@@ -368,12 +318,14 @@ export function DataEngineeringStage({ scene, beat, runId }: StageProps<Cast>) {
   const kicker = perBeat(scene.kicker, beat) ?? act;
   const headline = perBeat(scene.headline, beat);
   const layerKey = `${scene.id}:${runId}`;
+  // Scenes sit side by side on one strip: moving forward pans right, back pans left.
+  const dir = usePan(`${sceneIndex}:${beat}:${runId}`, sceneIndex, (a, b) => ({ x: Math.sign(b - a), y: 0 }));
 
   return (
-    <>
-      <AnimatePresence>
+    <PanContext.Provider value={dir}>
+      <AnimatePresence custom={dir}>
         {Backdrop && (
-          <motion.div key={layerKey} className="layer" style={{ zIndex: 0 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.4 } }}>
+          <motion.div key={layerKey} className="layer" style={{ zIndex: 0 }} custom={dir} variants={panVariants} initial="enter" animate="center" exit="exit">
             <Backdrop beat={beat} runId={runId} />
           </motion.div>
         )}
@@ -411,23 +363,16 @@ export function DataEngineeringStage({ scene, beat, runId }: StageProps<Cast>) {
       </Actor>
 
       <Headline kicker={kicker} text={headline} />
-      <BrandBar show={scene.number !== 0} label={`DATA ENGINEERING · ${String(scene.number).padStart(2, '0')}`} />
+      <BrandBar show={scene.number !== 0} />
 
-      {/* sync crossfade between scene layers (see Swap.tsx for why not mode="wait") */}
-      <AnimatePresence>
+      {/* scene layers pan in sync mode (see Swap.tsx for why never mode="wait") */}
+      <AnimatePresence custom={dir}>
         {Layer && (
-          <motion.div
-            key={layerKey}
-            className="layer"
-            style={{ zIndex: 10 }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: 0.35, delay: 0.1 } }}
-            exit={{ opacity: 0, transition: { duration: 0.3 } }}
-          >
+          <motion.div key={layerKey} className="layer" style={{ zIndex: 10 }} custom={dir} variants={panVariants} initial="enter" animate="center" exit="exit">
             <Layer beat={beat} runId={runId} />
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </PanContext.Provider>
   );
 }

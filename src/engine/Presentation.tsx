@@ -5,10 +5,12 @@ import { ClockProvider } from './clock';
 import { HelpOverlay, NotesPanel, SceneIndex } from './Overlays';
 import { usePresenter, type Presenter } from './usePresenter';
 import type { ModuleDef } from './types';
+import { toggleFullscreen, useTheme, type Theme } from './theme';
 import {
   IconExpand,
   IconGrid,
   IconHelp,
+  IconHome,
   IconMoon,
   IconNext,
   IconNotes,
@@ -18,23 +20,13 @@ import {
   IconSun,
 } from './chromeIcons';
 
-type Theme = 'dark' | 'light';
-
-function readTheme(): Theme {
-  try {
-    return (localStorage.getItem('connectoi-theme') as Theme) === 'light' ? 'light' : 'dark';
-  } catch {
-    return 'dark';
-  }
-}
-
-export function Presentation({ mod }: { mod: ModuleDef }) {
+export function Presentation({ mod, onHome }: { mod: ModuleDef; onHome?: () => void }) {
   const p = usePresenter(mod);
   const [indexOpen, setIndexOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [blackout, setBlackout] = useState(false);
-  const [theme, setTheme] = useState<Theme>(readTheme);
+  const { theme, toggle: toggleTheme } = useTheme();
   const [chrome, setChrome] = useState(true);
   const [fs, setFs] = useState(false);
   const [digits, setDigits] = useState('');
@@ -42,23 +34,9 @@ export function Presentation({ mod }: { mod: ModuleDef }) {
   const overControls = useRef(false);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem('connectoi-theme', theme);
-    } catch {
-      /* private mode: theme just won't persist */
-    }
-  }, [theme]);
-
-  useEffect(() => {
     const onFs = () => setFs(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', onFs);
     return () => document.removeEventListener('fullscreenchange', onFs);
-  }, []);
-
-  const toggleFullscreen = useCallback(() => {
-    if (document.fullscreenElement) document.exitFullscreen?.();
-    else document.documentElement.requestFullscreen?.().catch(() => {});
   }, []);
 
   // Presenter chrome auto-hides so the projected frame stays clean.
@@ -163,7 +141,7 @@ export function Presentation({ mod }: { mod: ModuleDef }) {
           break;
         case 't':
         case 'T':
-          setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+          toggleTheme();
           break;
         case 'b':
         case 'B':
@@ -185,7 +163,7 @@ export function Presentation({ mod }: { mod: ModuleDef }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [p, indexOpen, helpOpen, blackout, digits, jumpToNumber, toggleFullscreen, mod.scenes.length]);
+  }, [p, indexOpen, helpOpen, blackout, digits, jumpToNumber, toggleTheme, mod.scenes.length]);
 
   const { pos, scene } = p;
   const Stage = mod.Stage;
@@ -224,7 +202,8 @@ export function Presentation({ mod }: { mod: ModuleDef }) {
               onFullscreen={toggleFullscreen}
               onNotes={() => setNotesOpen((v) => !v)}
               onHelp={() => setHelpOpen(true)}
-              onTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              onTheme={toggleTheme}
+              onHome={onHome}
               notesOpen={notesOpen}
             />
           </motion.div>
@@ -244,6 +223,7 @@ export function Presentation({ mod }: { mod: ModuleDef }) {
               setIndexOpen(false);
             }}
             onClose={() => setIndexOpen(false)}
+            onHome={onHome}
           />
         )}
       </AnimatePresence>
@@ -294,6 +274,7 @@ function Controls({
   onNotes,
   onHelp,
   onTheme,
+  onHome,
 }: {
   p: Presenter;
   fs: boolean;
@@ -304,12 +285,18 @@ function Controls({
   onNotes: () => void;
   onHelp: () => void;
   onTheme: () => void;
+  onHome?: () => void;
 }) {
   const { scene, pos } = p;
   return (
     // mousedown preventDefault keeps focus off the buttons, so a later Space press
     // advances once (keyboard handler) instead of twice (handler + button click).
     <div className="controls" role="toolbar" aria-label="Presenter controls" onMouseDown={(e) => e.preventDefault()}>
+      {onHome && (
+        <button className="ctl" onClick={onHome} title="All domains" aria-label="All domains">
+          <IconHome />
+        </button>
+      )}
       <button className="ctl" onClick={onIndex} title="Scene index (G)">
         <IconGrid /> <span>Scenes</span>
       </button>

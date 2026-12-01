@@ -85,7 +85,82 @@
   }
 }
 
+/* walking: legs swing in opposite phase, body bobs */
+.char-walk {
+  animation: char-bob 0.36s ease-in-out infinite alternate;
+}
+
+.char-walk .char-leg-l,
+.char-walk .char-leg-r {
+  animation: char-leg 0.72s ease-in-out infinite;
+  transform-box: view-box;
+}
+
+.char-walk .char-leg-l {
+  transform-origin: 80px 262px;
+}
+
+.char-walk .char-leg-r {
+  transform-origin: 120px 262px;
+  animation-delay: -0.36s;
+}
+
+@keyframes char-leg {
+  0%,
+  100% {
+    transform: rotate(13deg);
+  }
+  50% {
+    transform: rotate(-13deg);
+  }
+}
+
+@keyframes char-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-7px);
+  }
+}
+
+.char-shiver {
+  animation: char-shiver 0.14s linear infinite;
+}
+
+@keyframes char-shiver {
+  0%,
+  100% {
+    transform: translateX(-1.6px);
+  }
+  50% {
+    transform: translateX(1.6px);
+  }
+}
+
+.char-pop {
+  animation: char-pop 0.9s ease-out both;
+}
+
+@keyframes char-pop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+
+.char-sweat {
+  animation: char-tear 2.2s ease-in infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .char-walk,
+  .char-walk .char-leg-l,
+  .char-walk .char-leg-r,
+  .char-shiver,
+  .char-sweat,
   .char-breathe,
   .char-eyes,
   .char-cap-toss,
