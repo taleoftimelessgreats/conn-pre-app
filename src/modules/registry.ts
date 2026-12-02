@@ -1,5 +1,6 @@
 import type { ModuleDef } from '../engine/types';
 import { dataEngineering } from './data-engineering';
+import { medicalCoding } from './medical-coding';
 import { pharmacovigilance } from './pharmacovigilance';
 import { placeholderModule } from './placeholder';
 
@@ -39,13 +40,13 @@ export const DOMAINS: Domain[] = [
     module: pharmacovigilance,
   },
   {
-    id: 'medical-coding',
+    id: medicalCoding.id,
     n: '03',
     title: 'Medical Coding',
-    blurb: 'How a doctor’s notes become standard codes that hospitals, insurers and regulators read.',
-    status: 'soon',
+    blurb: 'Four payments, one chart, many codes. Why insurers need medical coders, and the career behind it.',
+    status: 'ready',
     motif: 'coding',
-    module: placeholderModule('medical-coding', '03', 'Medical Coding', 'How a doctor’s notes become standard codes that hospitals, insurers and regulators read.'),
+    module: medicalCoding,
   },
   {
     id: 'pharma-domains',

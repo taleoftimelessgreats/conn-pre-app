@@ -409,30 +409,13 @@ export const reporting: SceneDef<Cast> = {
   beats: 1,
   headline: 'He goes straight back to Dr. Rao.',
   notes:
-    'Ravi walks back to the clinic and shows the rash. Dr. Rao suspects the paracetamol, stops it, and decides to report it. Point out the card: anyone can report a suspected reaction, including the patient.',
+    'Ravi walks back to the clinic and shows the rash. Dr. Rao suspects the paracetamol, stops it, and decides to report it.',
   cast: () =>
     withRest({
-      camera: { ...CAM.clinicTalk, at: WALK_BACK.delay, dur: WALK_BACK.dur },
+      camera: { ...CAM.clinic, at: WALK_BACK.delay, dur: WALK_BACK.dur },
       ravi: { ...RAVI_CLINIC, walk: true, ...WALK_BACK, rash: true, mood: 'worried' },
       doctor: { ...REST.doctor, pose: 'think', mood: 'neutral' },
     }),
-  Layer: () => (
-    <Panel y={330}>
-      <In t={0.6}>
-        <div className="label" style={{ fontSize: 18 }}>
-          Who can report?
-        </div>
-        <div style={{ fontSize: 38, fontWeight: 720, lineHeight: 1.25, marginTop: 14 }}>Anyone who notices a suspected reaction.</div>
-      </In>
-      <In t={1.4} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 22 }}>
-        {['Patients', 'Doctors', 'Pharmacists', 'Nurses'].map((r) => (
-          <span key={r} className="chip" style={{ fontSize: 19 }}>
-            {r}
-          </span>
-        ))}
-      </In>
-    </Panel>
-  ),
   WorldLayer: () => (
     <>
       <Say x={P.clinicPatient.x} y={388} ax={0.12} at={3.4} width={420}>
@@ -481,6 +464,43 @@ function DefCard({ x, title, body, t }: { x: number; title: string; body: string
   );
 }
 
+/**
+ * Beat 3: who may report, then only the question of what happens next.
+ * The answer is not on screen: the next scenes show it.
+ */
+function AfterReport() {
+  // same sky slots as the beat-2 definitions; the camera stays put, short of the police station
+  return (
+    <Box x={96} y={230} w={1728} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 48, alignItems: 'stretch' }}>
+      <div className="card" style={{ padding: '26px 32px' }}>
+        <div className="label green" style={{ fontSize: 17 }}>
+          Who can report an ADR
+        </div>
+        <In t={0.5}>
+          <div style={{ fontSize: 34, fontWeight: 720, lineHeight: 1.2, marginTop: 12 }}>Anyone who suspects a reaction.</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 16 }}>
+            {['Patients', 'Family', 'Doctors', 'Pharmacists', 'Nurses'].map((r) => (
+              <span key={r} className="chip" style={{ fontSize: 18 }}>
+                {r}
+              </span>
+            ))}
+          </div>
+        </In>
+        <In t={0.9}>
+          <div className="mono" style={{ fontSize: 17, color: 'var(--ink-2)', marginTop: 16, lineHeight: 1.45 }}>
+            To the drug company, or to India’s national programme, PvPI.
+          </div>
+        </In>
+      </div>
+      <In t={2.0} style={{ display: 'flex' }}>
+        <div className="card" style={{ flex: 1, padding: '30px 40px', borderLeft: '6px solid var(--green)', display: 'flex', alignItems: 'center' }}>
+          <div style={{ fontSize: 46, fontWeight: 760, lineHeight: 1.15, letterSpacing: '-0.02em' }}>What happens after an ADR is reported?</div>
+        </div>
+      </In>
+    </Box>
+  );
+}
+
 function ReportFlight() {
   return (
     <>
@@ -522,11 +542,12 @@ export const toManufacturer: SceneDef<Cast> = {
   number: 5,
   act: ACT1,
   title: 'Reporter to manufacturer',
-  beats: 2,
-  headline: ['Dr. Rao writes up the reaction.', 'She sends it to the company that makes the drug.'],
+  beats: 3,
+  headline: ['Dr. Rao writes up the reaction.', 'She sends it to the company that makes the drug.', 'Reporting is not only for doctors.'],
   notes: [
     'The doctor is now the reporter. Read the form: patient, suspect drug, what it was taken for, the reaction, when it started, what was done, and who is reporting.',
     'The report goes to the Marketing Authorization Holder, the company licensed to sell paracetamol. Nobody asked for this report; the doctor sent it on her own. That makes it a spontaneous report.',
+    'Who can report: anyone who suspects a reaction. Ravi himself could have, or his family, a pharmacist or a nurse; nobody needs to be sure the drug caused it. In India a report can go to the company or to PvPI, the Pharmacovigilance Programme of India (check its current helpline and app before the session). Then ask the room the question on screen and take a few answers before moving on; the next scenes answer it. If you want to preview: the company’s safety team logs and assesses the case; serious, unexpected cases must reach the regulator fast, typically within 15 days; reports are pooled in national databases and in WHO’s global database, VigiBase; and when similar reports form a pattern (a signal), the medicine gets new warnings, label changes, restrictions or, rarely, a recall.',
   ],
   cast: (beat) =>
     withRest({
@@ -543,7 +564,19 @@ export const toManufacturer: SceneDef<Cast> = {
         <DefCard x={96} t={0.6} title="Spontaneous report" body="Sent voluntarily by a healthcare professional or a patient. It does not come from a clinical study." />
         <DefCard x={984} t={1.0} title="MAH · Marketing Authorization Holder" body="The company licensed to sell the medicine. By law it must collect, assess and report its safety." />
       </BeatPanel>
+      <BeatPanel show={beat === 2} id="next">
+        <AfterReport />
+      </BeatPanel>
     </>
   ),
-  WorldLayer: ({ beat }) => (beat === 1 ? <ReportFlight /> : null),
+  // the flight fades out (no cut) when the camera moves on in beat 3
+  WorldLayer: ({ beat }) => (
+    <AnimatePresence>
+      {beat === 1 && (
+        <motion.div key="flight" style={{ position: 'absolute', left: 0, top: 0 }} exit={{ opacity: 0, transition: { duration: 0.4 } }}>
+          <ReportFlight />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  ),
 };

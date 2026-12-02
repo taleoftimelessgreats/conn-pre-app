@@ -1,15 +1,14 @@
-import { motion } from 'framer-motion';
-import { CAMERA_EASE } from '../../../engine/Camera';
-import { useAt } from '../../../engine/clock';
 import { BeatPanel } from '../../../engine/pan';
 import type { LayerProps, SceneDef } from '../../../engine/types';
+import { HikesCard, LadderCards, TaskHandoff, ladderPlan } from '../../../components/CareerLadder';
 import { Box, Count, Reveal, StatTile } from '../../../components/kit';
-import { ArrowUpIcon, CheckIcon } from '../../../components/icons';
+import { ArrowUpIcon } from '../../../components/icons';
 import { Wordmark } from '../../../components/Wordmark';
-import type { Cast, Figure } from '../cast';
+import type { Cast } from '../cast';
 import { AI_TASKS, EMPLOYERS, HIKES, HUMAN_CALLS, LADDER, SCOPE } from '../data';
 import { FLOOR, P, TOWERS, towerWindows } from '../World';
-import { ACT3, CAM, In, Panel, REST, RAVI_HOME_WELL } from './shared';
+import { CardStack } from '../../../components/story';
+import { ACT3, CAM, In, REST, RAVI_HOME_WELL } from './shared';
 
 const withRest = (c: Cast): Cast => ({ ...REST, ravi: RAVI_HOME_WELL, ...c });
 
@@ -17,19 +16,22 @@ const withRest = (c: Cast): Cast => ({ ...REST, ravi: RAVI_HOME_WELL, ...c });
 /* Scene 9: Scope of PV                                                */
 /* ================================================================== */
 
-/** Deterministic ~45% of tower windows light up green: the jobs. */
+/** When the camera has nearly settled on the skyline. */
+const SETTLE = 2.2;
+
+/**
+ * Deterministic ~45% of tower windows light up green: the jobs. One fade per
+ * tower, sweeping left to right (a few animations instead of one per window).
+ */
 function LitWindows({ instant }: { instant: boolean }) {
-  const lit: { x: number; y: number; d: number }[] = [];
-  let n = 0;
-  TOWERS.forEach((t, ti) =>
-    towerWindows(t).forEach((w, wi) => {
-      if ((wi * 7 + ti * 3) % 9 < 4) lit.push({ ...w, d: instant ? 0 : 2.4 + (n++ % 60) * 0.045 });
-    }),
-  );
   return (
     <svg style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }} width={1} height={1}>
-      {lit.map((w, i) => (
-        <rect key={i} x={w.x} y={w.y} width={20} height={24} rx={3} fill="var(--green)" opacity={0.85} className="pv-lit" style={{ animationDelay: `${w.d}s` }} />
+      {TOWERS.map((t, ti) => (
+        <g key={ti} className="pv-lit" style={{ animationDelay: `${instant ? 0 : SETTLE + ti * 0.15}s` }}>
+          {towerWindows(t).map((w, wi) =>
+            (wi * 7 + ti * 3) % 9 < 4 ? <rect key={wi} x={w.x} y={w.y} width={20} height={24} rx={3} fill="var(--green)" opacity={0.85} /> : null,
+          )}
+        </g>
       ))}
     </svg>
   );
@@ -39,12 +41,12 @@ function ScopeStats() {
   return (
     <Box x={96} y={220} style={{ display: 'flex', gap: 24 }}>
       <StatTile
-        t={1.6}
+        t={SETTLE - 0.2}
         width={560}
         label="Global PV market by 2030"
         value={
           <>
-            $<Count to={SCOPE.market2030} start={1.9} duration={1.6} />B
+            $<Count to={SCOPE.market2030} start={SETTLE + 0.1} duration={1.6} />B
           </>
         }
         chip={
@@ -54,12 +56,12 @@ function ScopeStats() {
         }
       />
       <StatTile
-        t={1.9}
+        t={SETTLE + 0.1}
         width={560}
         label="Reports in the FDA’s database"
         value={
           <>
-            <Count to={SCOPE.faersMillions} start={2.2} duration={1.6} />M+
+            <Count to={SCOPE.faersMillions} start={SETTLE + 0.4} duration={1.6} />M+
           </>
         }
         chip={
@@ -69,7 +71,7 @@ function ScopeStats() {
         }
       />
       <StatTile
-        t={2.2}
+        t={SETTLE + 0.4}
         width={560}
         label="Medicines that need watching"
         value="All of them"
@@ -127,101 +129,7 @@ export const scope: SceneDef<Cast> = {
 /* Scene 10: Pay growth first, then the career ladder                  */
 /* ================================================================== */
 
-/** Priya's avatar rides the ladder this far above each platform. */
-const AVATAR_LIFT = 130;
-const avatarY = (level: number) => P.levels[level] - AVATAR_LIFT;
-/**
- * The camera sits a fixed distance below the avatar, so while both move on the same
- * curve the avatar holds still on screen (at y = 330) and the ladder scrolls past.
- */
-const ladderCam = (level: number) => CAM.ladder(avatarY(level) + 210);
-const CLIMB_1 = 2.8; // one level
-const CLIMB_2 = 3.8; // two levels
-const CLIMB_AT = 0.4;
-const FIRST_CLIMB_AT = 2.0; // beat 2 zooms in from the overview first
-
-/** Per beat: where the avatar starts, where it ends, and when it arrives. */
-const FROM = [0, 0, 1, 3];
-const TARGET = [0, 1, 3, 5];
-const ARRIVE = [0, FIRST_CLIMB_AT + CLIMB_1, CLIMB_AT + CLIMB_2, CLIMB_AT + CLIMB_2];
-
-function LevelCard({ i, current }: { i: number; current: number }) {
-  const lv = LADDER[i];
-  const y = P.levels[i];
-  const isCurrent = i === current;
-  return (
-    <motion.div
-      initial={false}
-      animate={{ opacity: i <= current ? 1 : 0.5 }}
-      transition={{ duration: 0.5 }}
-      style={{
-        position: 'absolute',
-        left: P.ladderX + 140,
-        top: y - 236,
-        width: 960,
-        height: 212,
-        borderRadius: 22,
-        padding: '26px 32px',
-        background: 'var(--surface)',
-        border: `2px solid ${isCurrent ? 'var(--green)' : 'var(--rule)'}`,
-        boxShadow: isCurrent ? '0 0 0 8px var(--green-ghost), var(--shadow)' : 'var(--shadow)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 24,
-        transition: 'border-color 0.4s, box-shadow 0.4s',
-      }}
-    >
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="mono" style={{ fontSize: 20, color: 'var(--green)', letterSpacing: '0.1em' }}>
-          L{i + 1} · {lv.yrs}
-        </div>
-        <div style={{ fontSize: 40, fontWeight: 780, letterSpacing: '-0.02em', marginTop: 6, lineHeight: 1.1 }}>{lv.role}</div>
-        <div style={{ fontSize: 22, color: 'var(--ink-2)', marginTop: 8 }}>{lv.work}</div>
-      </div>
-      <div className="tnum" style={{ fontSize: 50, fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--ink)', whiteSpace: 'nowrap' }}>
-        {lv.pay}
-      </div>
-    </motion.div>
-  );
-}
-
-function LadderCards({ beat }: LayerProps) {
-  const arrived = useAt(ARRIVE[beat]);
-  const current = arrived ? TARGET[beat] : FROM[beat];
-  return (
-    <>
-      {LADDER.map((_, i) => (
-        <LevelCard key={i} i={i} current={current} />
-      ))}
-    </>
-  );
-}
-
-function HikesCard() {
-  return (
-    <Panel x={1180} y={300}>
-      {[
-        { k: 'Yearly appraisal', v: HIKES.appraisal, t: 0.8 },
-        { k: 'Switching companies', v: HIKES.switching, t: 1.2 },
-      ].map((r, i) => (
-        <In key={r.k} t={r.t}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', padding: '20px 0', borderTop: i ? '1px solid var(--rule-soft)' : 'none' }}>
-            <span style={{ fontSize: 28, color: 'var(--ink-2)' }}>{r.k}</span>
-            <span className="tnum" style={{ fontSize: 64, fontWeight: 780, letterSpacing: '-0.03em' }}>{r.v}</span>
-          </div>
-        </In>
-      ))}
-      <In t={1.6}>
-        <div className="mono" style={{ fontSize: 16, color: 'var(--ink-3)', marginTop: 14, lineHeight: 1.5 }}>
-          Indicative ranges for India. They vary by company, city and skills.
-        </div>
-      </In>
-    </Panel>
-  );
-}
-
-const avatarAt = (level: number, extra: Partial<Figure> = {}): Figure => ({ x: P.ladderX, y: avatarY(level), ...extra });
-const climbTo = (level: number, at: number, dur: number): Figure => avatarAt(level, { delay: at, dur, ease: CAMERA_EASE });
+const LADDER_PLAN = ladderPlan(P.ladderX, P.levels);
 
 export const ladder: SceneDef<Cast> = {
   id: 'pay-and-career-ladder',
@@ -236,25 +144,11 @@ export const ladder: SceneDef<Cast> = {
     'Next: Safety Specialist or QC Reviewer, then Team Lead, owning a team’s quality and timelines.',
     'Then PV Manager (signals, audits, clients) and Associate Director or Head of PV at 12+ years, ₹25–40 LPA and up.',
   ],
-  cast: (beat) =>
-    withRest({
-      camera:
-        beat === 0
-          ? CAM.ladderAll
-          : beat === 1
-            ? [{ ...ladderCam(0), dur: 1.8 }, { ...ladderCam(1), at: FIRST_CLIMB_AT, dur: CLIMB_1 }]
-            : { ...ladderCam(TARGET[beat]), at: CLIMB_AT, dur: CLIMB_2 },
-      climber:
-        beat === 0
-          ? avatarAt(0)
-          : beat === 1
-            ? climbTo(1, FIRST_CLIMB_AT, CLIMB_1)
-            : climbTo(TARGET[beat], CLIMB_AT, CLIMB_2),
-    }),
+  cast: (beat) => withRest({ camera: LADDER_PLAN.camera(beat, CAM.ladderAll), climber: LADDER_PLAN.climber(beat) }),
   Layer: ({ beat }) => (
     <>
       <BeatPanel show={beat === 0} id="hikes">
-        <HikesCard />
+        <HikesCard {...HIKES} />
       </BeatPanel>
       {beat > 0 && (
         <Box x={1100} y={1010} w={724} style={{ textAlign: 'right' }}>
@@ -265,64 +159,12 @@ export const ladder: SceneDef<Cast> = {
       )}
     </>
   ),
-  WorldLayer: LadderCards,
+  WorldLayer: ({ beat }) => <LadderCards beat={beat} rungs={LADDER} x={P.ladderX} levels={P.levels} />,
 };
 
 /* ================================================================== */
 /* Scene 11: AI and the future of PV                                   */
 /* ================================================================== */
-
-/** Repetitive tasks travel from Priya's desk over to the AI and line up beside it. */
-function AiTasks() {
-  return (
-    <>
-      {AI_TASKS.map((task, i) => {
-        const appear = 1.0 + i * 0.45;
-        const move = 3.6 + i * 0.3;
-        return (
-          <motion.div
-            key={task}
-            className="chip"
-            initial={{ x: 12700, y: 330 + i * 66, opacity: 0 }}
-            animate={{ x: [12700, 12700, 13420], y: [330 + i * 66, 330 + i * 66, 360 + i * 66], opacity: 1 }}
-            transition={{
-              x: { delay: appear, duration: move - appear + 0.8, times: [0, (move - appear) / (move - appear + 0.8), 1], ease: 'easeInOut' },
-              y: { delay: appear, duration: move - appear + 0.8, times: [0, (move - appear) / (move - appear + 0.8), 1], ease: 'easeInOut' },
-              opacity: { delay: appear, duration: 0.4 },
-            }}
-            style={{ position: 'absolute', left: 0, top: 0, fontSize: 22, color: 'var(--ink)', background: 'var(--surface-2)' }}
-          >
-            <TaskTick at={move + 0.8} /> {task}
-          </motion.div>
-        );
-      })}
-    </>
-  );
-}
-
-function TaskTick({ at }: { at: number }) {
-  const on = useAt(at);
-  return (
-    <span style={{ width: 22, height: 22, borderRadius: 11, background: on ? 'var(--green)' : 'var(--rule)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', transition: 'background 0.3s' }}>
-      {on && <CheckIcon size={14} color="var(--on-green)" />}
-    </span>
-  );
-}
-
-function HumanCards() {
-  return (
-    <Box x={1100} y={230} w={724} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {HUMAN_CALLS.map((h, i) => (
-        <In key={h.k} t={0.7 + i * 0.4}>
-          <div className="card" style={{ padding: '20px 26px', borderLeft: '5px solid var(--green)' }}>
-            <div style={{ fontSize: 30, fontWeight: 750 }}>{h.k}</div>
-            <div style={{ fontSize: 21, color: 'var(--ink-2)', marginTop: 6, lineHeight: 1.4 }}>{h.v}</div>
-          </div>
-        </In>
-      ))}
-    </Box>
-  );
-}
 
 function EndCard() {
   return (
@@ -359,18 +201,18 @@ export const aiFuture: SceneDef<Cast> = {
   cast: (beat) =>
     withRest({
       camera: beat === 0 ? { ...CAM.lab, dur: 2.0 } : beat === 1 ? CAM.labSide : { ...CAM.world, dur: 3.2 },
-      climber: avatarAt(5),
+      climber: LADDER_PLAN.avatarAt(5),
       labDsa: { x: P.labDsa.x, y: FLOOR, scale: 0.9, pose: beat === 1 ? 'think' : beat === 2 ? 'wave' : 'point', mood: 'happy' },
     }),
   Layer: ({ beat }: LayerProps) => (
     <>
       <BeatPanel show={beat === 1} id="humans">
-        <HumanCards />
+        <CardStack items={HUMAN_CALLS} />
       </BeatPanel>
       <BeatPanel show={beat === 2} id="end">
         <EndCard />
       </BeatPanel>
     </>
   ),
-  WorldLayer: ({ beat }) => (beat === 0 ? <AiTasks /> : null),
+  WorldLayer: ({ beat }) => (beat === 0 ? <TaskHandoff tasks={AI_TASKS} from={12700} to={13420} /> : null),
 };

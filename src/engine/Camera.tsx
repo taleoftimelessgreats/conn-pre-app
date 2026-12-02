@@ -40,6 +40,12 @@ export type Shots = Shot | Shot[];
 export const CAMERA_EASE = [0.65, 0, 0.35, 1] as const;
 export const CAMERA_DUR = 1.6;
 
+/**
+ * Below this zoom, people are too small for idle motion (breathing, blinking) to
+ * read, so it pauses (class `cam-far`) and the browser has less to repaint.
+ */
+const FAR_ZOOM = 0.45;
+
 export const shotList = (s: Shots): Shot[] => (Array.isArray(s) ? s : [s]);
 export const lastShot = (s: Shots): Shot => {
   const l = shotList(s);
@@ -96,6 +102,7 @@ export function Camera({
   const cy = useMotionValue(target.cy);
   const z = useMotionValue(target.z);
   const run = useRef<AnimationPlaybackControls | null>(null);
+  const box = useRef<HTMLDivElement>(null);
   const key = `${target.cx.toFixed(2)}:${target.cy.toFixed(2)}:${target.z.toFixed(5)}:${shot.dur ?? ''}`;
 
   useEffect(() => {
@@ -104,8 +111,11 @@ export function Camera({
     const t = target;
     if (Math.abs(f.cx - t.cx) < 0.01 && Math.abs(f.cy - t.cy) < 0.01 && Math.abs(f.z - t.z) < 1e-5) return;
     run.current?.stop();
+    const el = box.current;
+    const settle = () => el?.classList.remove('cam-moving');
     const dur = shot.dur ?? CAMERA_DUR;
     if (dur <= 0) {
+      settle();
       cx.set(t.cx);
       cy.set(t.cy);
       z.set(t.z);
@@ -114,9 +124,14 @@ export function Camera({
     const l0 = Math.log(f.z);
     const l1 = Math.log(t.z);
     const zooming = Math.abs(l1 - l0) > 0.05;
+    // While moving (class cam-moving), the world travels as one GPU layer instead of
+    // being repainted every frame, and idle motion (breathing, floating) pauses.
+    // Not permanent: a standing layer would be repainted whole by every idle animation.
+    el?.classList.add('cam-moving');
     run.current = animate(0, 1, {
       duration: dur,
       ease: (shot.ease ?? CAMERA_EASE) as [number, number, number, number],
+      onComplete: settle,
       onUpdate: (p) => {
         const zz = Math.exp(l0 + (l1 - l0) * p);
         // While zooming, move the centre in step with the visible width. That keeps the
@@ -132,12 +147,20 @@ export function Camera({
 
   useEffect(() => () => run.current?.stop(), []);
 
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const apply = (v: number) => el.classList.toggle('cam-far', v < FAR_ZOOM);
+    apply(z.get());
+    return z.on('change', apply);
+  }, [z]);
+
   const x = useTransform([cx, z], ([c, s]: number[]) => width / 2 - c * s);
   const y = useTransform([cy, z], ([c, s]: number[]) => height / 2 - c * s);
 
   return (
-    <div className={className} style={{ position: 'absolute', left: 0, top: 0, width, height, overflow: 'hidden', ...style }}>
-      <motion.div style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, x, y, scale: z, originX: 0, originY: 0 }}>
+    <div ref={box} className={className} style={{ position: 'absolute', left: 0, top: 0, width, height, overflow: 'hidden', ...style }}>
+      <motion.div className="camera-world" style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, x, y, scale: z, originX: 0, originY: 0 }}>
         <ZoomContext.Provider value={z}>{children}</ZoomContext.Provider>
       </motion.div>
     </div>

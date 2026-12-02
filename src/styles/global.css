@@ -85,6 +85,8 @@ button {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  /* overlays slide with the camera: keep each on its own GPU layer so a slide never repaints */
+  will-change: transform;
 }
 
 .layer > * {
@@ -532,6 +534,21 @@ kbd {
   to {
     transform: translateY(10px);
   }
+}
+
+/* Camera performance (see Camera.tsx). While the camera moves, the world is one GPU
+   layer and idle life pauses; it also pauses when people are too small to see it. */
+.cam-moving :is(.char-breathe, .char-buzz, .pv-float),
+.cam-far :is(.char-breathe, .char-eyes, .char-buzz, .char-tear, .char-sweat, .pv-float) {
+  animation-play-state: paused;
+}
+
+.cam-moving > .camera-world {
+  will-change: transform;
+}
+
+.camera-world .card {
+  box-shadow: var(--shadow-world);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,7 +2,6 @@ import { motion } from 'framer-motion';
 import { useAt } from '../../../engine/clock';
 import { BeatPanel } from '../../../engine/pan';
 import type { LayerProps, SceneDef } from '../../../engine/types';
-import { Box } from '../../../components/kit';
 import { CheckIcon, CrossIcon, DatabaseIcon } from '../../../components/icons';
 import type { Cast } from '../cast';
 import { CASE_ID, DSA, FIR_NO, MIN_CRITERIA, OFFICER, SAFETY_DBS, SERIOUSNESS } from '../data';
@@ -32,14 +31,6 @@ const PV_STEPS = [
 
 const STEP_T = [1.2, 2.3, 3.4, 4.5];
 
-/** [pharmacovigilance, police]: left to right, the same order as the two buildings on screen */
-const PAIRS = [
-  ['Adverse event', 'Murder'],
-  ['ICSR (case ID)', 'FIR (case number)'],
-  ['Drug Safety Associate', 'Investigating officer'],
-  ['Case processing', 'Investigation'],
-];
-
 function StepsPanel({ label, steps, tone }: { label: string; steps: typeof POLICE_STEPS; tone: string }) {
   return (
     <Panel x={1150} y={250} w={674}>
@@ -52,35 +43,6 @@ function StepsPanel({ label, steps, tone }: { label: string; steps: typeof POLIC
         ))}
       </div>
     </Panel>
-  );
-}
-
-function PairsCard() {
-  return (
-    <Box x={200} y={668} w={1520}>
-      <In t={1.6}>
-        <div className="card" style={{ padding: '22px 40px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 70px 1fr', alignItems: 'center', rowGap: 6 }}>
-            <div className="label green" style={{ fontSize: 17 }}>
-              Pharmacovigilance
-            </div>
-            <div />
-            <div className="label" style={{ fontSize: 17, color: 'var(--blue)' }}>
-              Police
-            </div>
-            {PAIRS.map(([a, b], i) => (
-              <motion.div key={a} style={{ display: 'contents' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.0 + i * 0.35, duration: 0.5 }}>
-                <div style={{ fontSize: 32, fontWeight: 650, padding: '8px 0' }}>{a}</div>
-                <div className="mono" style={{ fontSize: 30, color: 'var(--ink-3)', textAlign: 'center' }}>
-                  =
-                </div>
-                <div style={{ fontSize: 32, fontWeight: 650, color: 'var(--ink)' }}>{b}</div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </In>
-    </Box>
   );
 }
 
@@ -148,14 +110,12 @@ function PoliceWorld({ beat }: LayerProps) {
         <Magnifier x={P.officer.x + 70} y={FLOOR - 250} at={STEP_T[3]} />
       </>
     );
-  if (beat === 1)
-    return (
-      <>
-        <ReportDrop />
-        <Magnifier x={P.dsa.x + 90} y={P.dsa.y - 250} at={STEP_T[3]} />
-      </>
-    );
-  return null;
+  return (
+    <>
+      <ReportDrop />
+      <Magnifier x={P.dsa.x + 90} y={P.dsa.y - 250} at={STEP_T[3]} />
+    </>
+  );
 }
 
 export const caseCreation: SceneDef<Cast> = {
@@ -163,16 +123,15 @@ export const caseCreation: SceneDef<Cast> = {
   number: 6,
   act: ACT2,
   title: 'Case creation (police analogy)',
-  beats: 3,
-  headline: ['Think of how police handle a murder case.', 'A safety report is handled the same way.', 'Same process, different words.'],
+  beats: 2,
+  headline: ['Think of how police handle a murder case.', 'A safety report is handled the same way.'],
   notes: [
     'A witness reports a murder. The station registers it as a case with an FIR number and assigns it to an investigating officer, who questions witnesses, collects evidence and works with forensics until he can say what happened.',
-    'Inside the drug company, the doctor’s report lands in the safety team’s queue. It is logged as an Individual Case Safety Report, an ICSR, with its own case ID, and assigned to Priya, a Drug Safety Associate. She will investigate it like an officer.',
-    'Read the pairs. Adverse event = murder. ICSR = FIR. DSA = investigating officer. Case processing = investigation. Like a detective, the DSA has to establish what happened and whether the suspect, the drug, is responsible. Next we watch Priya investigate.',
+    'Inside the drug company, the doctor’s report lands in the safety team’s queue. It is logged as an Individual Case Safety Report, an ICSR, with its own case ID (like an FIR), and assigned to Priya, a Drug Safety Associate (like the investigating officer). Like a detective, she has to establish what happened and whether the suspect, the drug, is responsible. Next we watch Priya investigate.',
   ],
   cast: (beat) =>
     withRest({
-      camera: beat === 0 ? CAM.police : beat === 1 ? CAM.safety : CAM.both,
+      camera: beat === 0 ? CAM.police : CAM.safety,
       officer: { ...REST.officer, pose: beat === 0 ? 'think' : 'stand' },
       citizen: { ...REST.citizen, pose: beat === 0 ? 'point' : 'stand', mood: beat === 0 ? 'worried' : 'neutral' },
       dsa: { ...REST.dsa, pose: beat === 1 ? 'point' : 'stand' },
@@ -184,9 +143,6 @@ export const caseCreation: SceneDef<Cast> = {
       </BeatPanel>
       <BeatPanel show={beat === 1} id="pv">
         <StepsPanel label="Pharmacovigilance" steps={PV_STEPS} tone="var(--green)" />
-      </BeatPanel>
-      <BeatPanel show={beat === 2} id="pairs">
-        <PairsCard />
       </BeatPanel>
     </>
   ),

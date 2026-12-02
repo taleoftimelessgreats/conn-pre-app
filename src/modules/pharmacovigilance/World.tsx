@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { memo } from 'react';
+import { AiBot, Door, FLOOR, Ladder, Room, Roof, S, Window, mono } from '../../components/worldArt';
 
 /**
  * The Pharmacovigilance world: one continuous strip, left to right, in world px.
@@ -12,7 +13,7 @@ import type { ReactNode } from 'react';
  * Ground level is y = 900 everywhere. Rooms are drawn as cutaways.
  */
 
-export const FLOOR = 900;
+export { FLOOR };
 export const WORLD = { x0: -200, y0: -1600, x1: 14200, y1: 1500 };
 
 /* ---- anchor points the scenes use (feet positions, props, camera targets) ---- */
@@ -66,57 +67,6 @@ export const towerWindows = (t: [number, number, number]) => {
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push({ x: x + 22 + c * 34, y: top + 30 + r * 44 });
   return out;
 };
-
-const S = {
-  wall: 'var(--surface)',
-  wall2: 'var(--bg-2)',
-  floor: 'var(--surface-2)',
-  furn: 'var(--surface-3)',
-  line: 'var(--rule)',
-  soft: 'var(--rule-soft)',
-  glass: 'var(--blue-dim)',
-};
-
-const mono = (size: number, weight = 600, fill = 'var(--ink-3)', spacing = '0.16em') => ({ font: `${weight} ${size}px var(--font-mono)`, fill, letterSpacing: spacing });
-
-/** Cutaway room: back wall, ceiling slab, floor slab, side walls. */
-function Room({ x0, x1, y0, y1 = FLOOR, children }: { x0: number; x1: number; y0: number; y1?: number; children?: ReactNode }) {
-  return (
-    <g>
-      <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} fill={S.wall} />
-      <rect x={x0} y={y1 - 6} width={x1 - x0} height={6} fill={S.line} />
-      {children}
-      <rect x={x0 - 24} y={y0 - 24} width={x1 - x0 + 48} height={24} rx={4} fill={S.furn} />
-      <rect x={x0 - 24} y={y0} width={24} height={y1 - y0} fill={S.furn} />
-      <rect x={x1} y={y0} width={24} height={y1 - y0} fill={S.furn} />
-    </g>
-  );
-}
-
-function Roof({ x0, x1, y }: { x0: number; x1: number; y: number }) {
-  const mid = (x0 + x1) / 2;
-  return <path d={`M${x0 - 60} ${y} L${mid} ${y - 210} L${x1 + 60} ${y} Z`} fill={S.floor} stroke={S.line} strokeWidth={4} strokeLinejoin="round" />;
-}
-
-function Window({ x, y, w, h, night }: { x: number; y: number; w: number; h: number; night?: boolean }) {
-  return (
-    <g>
-      <rect x={x} y={y} width={w} height={h} rx={8} fill={S.glass} stroke={S.line} strokeWidth={6} />
-      <path d={`M${x + w / 2} ${y} V${y + h} M${x} ${y + h / 2} H${x + w}`} stroke={S.line} strokeWidth={5} />
-      {night && <circle cx={x + w * 0.72} cy={y + h * 0.28} r={22} fill="var(--ink-3)" opacity={0.5} />}
-    </g>
-  );
-}
-
-function Door({ x, w = 160, h = 480 }: { x: number; w?: number; h?: number }) {
-  return (
-    <g>
-      <rect x={x} y={FLOOR - h} width={w} height={h} rx={6} fill={S.furn} stroke={S.line} strokeWidth={5} />
-      <rect x={x + 22} y={FLOOR - h + 30} width={w - 44} height={h * 0.38} rx={6} fill="none" stroke={S.soft} strokeWidth={4} />
-      <circle cx={x + w - 26} cy={FLOOR - h / 2 + 10} r={8} fill="var(--ink-3)" />
-    </g>
-  );
-}
 
 function Home() {
   return (
@@ -383,32 +333,6 @@ function Industry() {
   );
 }
 
-function Ladder() {
-  const x = P.ladderX;
-  const top = P.levels[P.levels.length - 1] - 200;
-  const rungs = [];
-  for (let y = FLOOR - 40; y > top + 20; y -= 60) rungs.push(y);
-  return (
-    <g>
-      {/* platforms: one per role */}
-      {P.levels.slice(1).map((y) => (
-        <g key={y}>
-          <rect x={x + 70} y={y} width={1130} height={16} rx={6} fill={S.furn} />
-          <rect x={x + 1180} y={y + 16} width={14} height={120} fill={S.furn} opacity={0.6} />
-        </g>
-      ))}
-      <rect x={x - 70} y={top} width={18} height={FLOOR - top} rx={8} fill="var(--ink-3)" />
-      <rect x={x + 52} y={top} width={18} height={FLOOR - top} rx={8} fill="var(--ink-3)" />
-      {rungs.map((y) => (
-        <rect key={y} x={x - 60} y={y} width={120} height={10} rx={5} fill="var(--ink-3)" />
-      ))}
-      {/* summit flag */}
-      <rect x={x - 4} y={top - 120} width={8} height={120} fill="var(--ink-3)" />
-      <path d={`M${x + 4} ${top - 120} l90 26 l-90 26 Z`} fill="var(--green)" />
-    </g>
-  );
-}
-
 function AiLab() {
   return (
     <g>
@@ -432,23 +356,8 @@ function AiLab() {
   );
 }
 
-/** The AI assistant: a floating lens with a soft green halo. */
-function AiBot({ size = 1 }: { size?: number }) {
-  return (
-    <g transform={`scale(${size})`}>
-      <circle r={120} fill="var(--green)" opacity={0.08} />
-      <circle r={86} fill="var(--surface-2)" stroke="var(--green)" strokeWidth={6} />
-      <rect x={-56} y={-26} width={112} height={52} rx={26} fill="var(--bg)" />
-      <circle cx={-22} cy={0} r={9} fill="var(--green)" className="char-buzz" />
-      <circle cx={22} cy={0} r={9} fill="var(--green)" className="char-buzz" />
-      <path d="M0 -86 V-118" stroke="var(--green)" strokeWidth={6} strokeLinecap="round" />
-      <circle cy={-124} r={10} fill="var(--green)" />
-    </g>
-  );
-}
-
-/** Everything static, behind the characters. */
-export function World() {
+/** Everything static, behind the characters. Memoised: it never changes, so beat changes skip it. */
+export const World = memo(function World() {
   return (
     <svg
       viewBox={`${WORLD.x0} ${WORLD.y0} ${WORLD.x1 - WORLD.x0} ${WORLD.y1 - WORLD.y0}`}
@@ -465,7 +374,7 @@ export function World() {
       <Clinic />
       <City />
       <Industry />
-      <Ladder />
+      <Ladder x={P.ladderX} levels={P.levels} />
       <AiLab />
       <g transform={`translate(${P.bot.x} ${P.bot.y})`}>
         {/* CSS transform on an inner group: it would override the translate attribute if put on the same <g> */}
@@ -475,10 +384,10 @@ export function World() {
       </g>
     </svg>
   );
-}
+});
 
 /** Drawn over the characters: the blanket, desk fronts. */
-export function Foreground() {
+export const Foreground = memo(function Foreground() {
   return (
     <svg
       viewBox={`${WORLD.x0} ${WORLD.y0} ${WORLD.x1 - WORLD.x0} ${WORLD.y1 - WORLD.y0}`}
@@ -497,4 +406,4 @@ export function Foreground() {
       <rect x={P.officer.x - 130} y={776} width={280} height={124} rx={4} fill="var(--surface-3)" stroke="var(--rule)" strokeWidth={3} />
     </svg>
   );
-}
+});

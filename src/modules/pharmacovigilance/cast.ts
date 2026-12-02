@@ -1,28 +1,7 @@
-import type { Mood, Pose as CharPose } from '../../components/Character';
 import type { Shots } from '../../engine/Camera';
+import type { Figure } from '../../components/WorldFigure';
 
-/** A person in the world. (x, y) is where their feet touch the floor, in world px. */
-export interface Figure {
-  x: number;
-  y: number;
-  /** 1 = 520 px tall. Rooms inside buildings use ~0.55. */
-  scale?: number;
-  /** degrees; -90 = lying down, head to the left */
-  rotate?: number;
-  pose?: CharPose;
-  mood?: Mood;
-  fever?: boolean;
-  rash?: boolean;
-  shiver?: boolean;
-  /** walk cycle (legs + bob) while travelling to this pose */
-  walk?: boolean;
-  /** travel time and start delay, seconds (default 1.1 / 0) */
-  dur?: number;
-  delay?: number;
-  /** easing for the move; pass CAMERA_EASE to travel in lockstep with a camera move */
-  ease?: readonly [number, number, number, number];
-  opacity?: number;
-}
+export type { Figure };
 
 export interface Cast {
   /** where the camera looks for this beat (one shot, or timed shots) */

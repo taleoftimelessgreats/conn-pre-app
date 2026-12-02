@@ -444,3 +444,100 @@ export const CITIZEN: Look = {
   pants: '#3a3f46',
   shoes: '#f1f5ef',
 };
+
+/* ---------------- Medical Coding cast (Ravi and the doctor are shared) ---------------- */
+
+/** hospital registration desk */
+export const CLERK: Look = {
+  skin: '#c58a62',
+  skinShade: '#a9704c',
+  hair: '#1d1310',
+  hairStyle: 'long',
+  shirt: '#8ab4cc',
+  shirtShade: '#6b93ab',
+  pants: '#2c3440',
+  shoes: '#121212',
+  lanyard: true,
+};
+
+export const LAB_TECH: Look = {
+  skin: '#9a6440',
+  skinShade: '#7f5032',
+  hair: '#0f0c0a',
+  hairStyle: 'short',
+  shirt: '#7fc8b8',
+  shirtShade: '#5fa797',
+  sleeve: '#eef2ef',
+  coat: '#eef2ef',
+  pants: '#3a4148',
+  shoes: '#121212',
+  glasses: true,
+};
+
+export const PHARMACIST: Look = {
+  skin: '#b07650',
+  skinShade: '#925e3d',
+  hair: '#141414',
+  hairStyle: 'curly',
+  shirt: '#0dcf76',
+  shirtShade: '#0b9c5a',
+  sleeve: '#eef2ef',
+  coat: '#eef2ef',
+  pants: '#27303a',
+  shoes: '#121212',
+  mustache: true,
+};
+
+/** the doctor at the insured clinic abroad */
+export const DOCTOR_ABROAD: Look = {
+  skin: '#e2b48e',
+  skinShade: '#c79670',
+  hair: '#5a3b26',
+  hairStyle: 'side',
+  shirt: '#2f6f9f',
+  shirtShade: '#245a82',
+  sleeve: '#eef2ef',
+  coat: '#eef2ef',
+  stethoscope: true,
+  pants: '#3a4148',
+  shoes: '#121212',
+};
+
+/** claims processor at the insurance company */
+export const CLAIMS: Look = {
+  skin: '#d9a47e',
+  skinShade: '#bb8862',
+  hair: '#2a1d15',
+  hairStyle: 'short',
+  shirt: '#d8826a',
+  shirtShade: '#b86a54',
+  pants: '#2c2c30',
+  shoes: '#121212',
+  lanyard: true,
+};
+
+/** Anjali, the medical coder */
+export const CODER: Look = {
+  skin: '#b8805a',
+  skinShade: '#9b6743',
+  hair: '#120d0b',
+  hairStyle: 'long',
+  shirt: '#0dcf76',
+  shirtShade: '#0b9c5a',
+  pants: '#27303a',
+  shoes: '#121212',
+  lanyard: true,
+  glasses: true,
+};
+
+/** supermarket billing counter */
+export const CASHIER: Look = {
+  skin: '#a56f49',
+  skinShade: '#895836',
+  hair: '#141414',
+  hairStyle: 'side',
+  shirt: '#e86a4a',
+  shirtShade: '#c4553a',
+  pants: '#2c3440',
+  shoes: '#121212',
+};

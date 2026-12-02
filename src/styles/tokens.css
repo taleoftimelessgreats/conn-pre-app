@@ -54,6 +54,8 @@
   --map-park: #0dcf7614;
 
   --shadow: 0 30px 80px -20px #000000cc, 0 0 0 1px var(--rule-soft);
+  /* smaller blur for things that live in the zoomable world: repainted on every camera frame */
+  --shadow-world: 0 16px 32px -14px #000000b3, 0 0 0 1px var(--rule-soft);
   --phone-body: #1b1e1c;
   --phone-edge: #2c312e;
   --screen: #050605;
@@ -104,6 +106,7 @@
   --map-park: #0dcf7624;
 
   --shadow: 0 30px 70px -30px #1d242055, 0 0 0 1px var(--rule-soft);
+  --shadow-world: 0 16px 30px -18px #1d242055, 0 0 0 1px var(--rule-soft);
   --phone-body: #1d2420;
   --phone-edge: #343d38;
   --screen: #ffffff;

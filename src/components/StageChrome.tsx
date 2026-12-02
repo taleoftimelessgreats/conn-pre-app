@@ -26,9 +26,9 @@ export function Headline({ kicker, text }: { kicker?: string; text?: string }) {
         {text && (
           <motion.h1
             key={text}
-            initial={{ opacity: 0, y: 24, filter: 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: -12, filter: 'blur(4px)', transition: { duration: 0.22 } }}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12, transition: { duration: 0.22 } }}
             transition={{ duration: 0.7, ease: EASE, delay: 0.16 }}
             style={{
               position: 'absolute',

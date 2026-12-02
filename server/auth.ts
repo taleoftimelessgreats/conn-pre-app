@@ -161,7 +161,7 @@ export async function login(req: Request): Promise<Response> {
   const passwordOk = await passwordMatches(body.password ?? '');
   if (!codeOk || !passwordOk) {
     await countFailure([['login', ip], ['loginAll']]);
-    return invalid('Incorrect password or verification code. Codes change every minute.');
+    return invalid('Incorrect password or verification code.');
   }
 
   await getStore().del(rlKey('login', ip));
@@ -188,7 +188,7 @@ export async function changePassword(req: Request): Promise<Response> {
   const passwordOk = await passwordMatches(body.currentPassword ?? '');
   if (!codeOk || !passwordOk) {
     await countFailure([['change', ip]]);
-    return invalid('Incorrect current password or verification code. Codes change every minute.');
+    return invalid('Incorrect current password or verification code.');
   }
   if (await passwordMatches(body.newPassword)) return json(400, { error: 'same_password', message: 'Choose a password different from the current one.' });
 
@@ -219,7 +219,7 @@ export async function resetPassword(req: Request): Promise<Response> {
   const keyOk = await secretEquals(body.recoveryKey ?? '', cfg.recoveryKey);
   if (!codeOk || !keyOk) {
     await countFailure([['reset', ip], ['resetAll']]);
-    return invalid('Incorrect recovery key or verification code. Codes change every minute.');
+    return invalid('Incorrect recovery key or verification code.');
   }
 
   await savePassword(body.newPassword);

@@ -8,7 +8,7 @@ is one continuous animated story.
 | --- | --- | --- |
 | 01 | Data Engineering | Ready · 13 scenes |
 | 02 | Pharmacovigilance | Ready · 11 scenes |
-| 03 | Medical Coding | Route + cover only (storyboard pending) |
+| 03 | Medical Coding | Ready · 18 scenes |
 | 04 | Pharma Domains Comparison | Route + cover only (storyboard pending) |
 
 Colors and type come from connectoi.in: black / white / Connectoi green `#0dcf76`, Figtree and
@@ -123,8 +123,8 @@ rehearsing, not live.
 | 2 | The consultation | 2: walk to the clinic · prescription |
 | 3 | The adverse event | 2: first tablet + the hour timer ("After 1 Hour") · the rash |
 | 4 | Ravi reports it to the doctor | 1 |
-| 5 | Reporter to manufacturer (MAH) | 2: the report form · the report flies straight to the pharma company |
-| 6 | Case creation (murder-investigation analogy) | 3: police station · drug safety team · side-by-side pairs |
+| 5 | Reporter to manufacturer (MAH) | 3: the report form · the report flies straight to the pharma company · who can report an ADR, and the question of what happens next |
+| 6 | Case creation (murder-investigation analogy) | 2: police station · drug safety team |
 | 7 | Case processing | 3: four minimum criteria · seriousness + causality · submit |
 | 8 | Live demo: Connectoi Vigil | 2: simulated run · "your turn" (switch to the live tool here) |
 | 9 | Scope of PV | 2: market + reports · who hires |
@@ -135,6 +135,36 @@ rehearsing, not live.
 [src/modules/pharmacovigilance/data.ts](src/modules/pharmacovigilance/data.ts) are indicative
 figures from public estimates (late 2026), with sources in the comments. Update them there; every
 scene reads from that file. To show the live Vigil address on screen in Scene 8, set `VIGIL.url`.
+
+### Medical Coding beats
+
+The meter at the top right counts what Ravi pays in Act 1 (and shows ₹0 for the insured visit).
+
+| # | Scene | Beats |
+| --- | --- | --- |
+| 0 | Cover (the whole story strip) | 1 |
+| 1 | Registration | 2: Ravi arrives with a fever · ₹100 for the OP slip |
+| 2 | Consultation | 2: examination · tests ordered |
+| 3 | Diagnostics | 1: pays ₹2,000 at the lab, collects the reports |
+| 4 | Follow-up | 2: reports → viral fever + injection · prescription, ₹1,000 fee |
+| 5 | Pharmacy | 1: ₹1,000 for the medicines |
+| 6 | Paid at every step | 1: the four payments over the hospital, ₹4,100 out of pocket |
+| 7 | The insured visit | 2: the same kind of visit abroad · he walks out: **audience question** “So who pays the bill?” |
+| 8 | The insurer pays | 2: the chart flies to the insurer · the claim is paid |
+| 9 | Revenue Cycle Management | 2: charts and payments flowing · the RCM loop |
+| 10 | Clinical language | 2: what we say vs what the chart says · the line from Ravi’s chart |
+| 11 | The claims desk | 1: claims staff can’t read clinical terms |
+| 12 | Enter the medical coder | 2: the coding office lights up, chart → codes · codes settle the claim |
+| 13 | The barcode analogy | 2: DMart barcode scan · a medical code works the same way |
+| 14 | Medical coding and the code sets | 2: the definition · ICD-10-CM, CPT, HCPCS Level II |
+| 15 | Ravi’s visit, coded | 1: codes over each room of the Act 1 hospital |
+| 16 | Pay growth and the career ladder | 4: pay hikes · climb to L2 · L4 · L6 |
+| 17 | Specialist tracks and certifications | 2: specialty coding, CDI, denials · CPC and CCS |
+| 18 | Will AI replace medical coders? | 4: what AI takes on · what stays human · coder → reviewer/auditor · closing pull-back |
+
+**Check before each session:** the salary bands, hike ranges and certification premium in
+[src/modules/medical-coding/data.ts](src/modules/medical-coding/data.ts) are indicative (sources
+disagree a lot; the file keeps conservative ranges). The codes are real US code sets as of late 2026.
 
 ---
 
@@ -154,7 +184,12 @@ src/
     pan.tsx                    scene-to-scene lateral pans, per-beat panels
     Canvas.tsx                 fixed 1920×1080 stage, scaled to any screen
     Overlays.tsx               scene index, help, notes
+    WorldStage.tsx             the stage for camera-world modules (camera, headline, cards)
   components/                  reusable visuals (DataTable, SqlPanel, Character, Phone, kit, ...)
+    story.tsx                  cards, timed reveals, speech bubbles and labels pinned in a world
+    WorldFigure.tsx            people (and profile avatars) that walk and glide through a world
+    worldArt.tsx               drawing kit for worlds: cutaway rooms, doors, windows, ladder, AI bot
+    CareerLadder.tsx           the climbing career ladder, pay-hike card, AI task handoff
   modules/
     registry.ts                the list of domains shown on the hub
     data-engineering/          Module 01
@@ -164,6 +199,7 @@ src/
       Vigil.tsx                the Connectoi Vigil screen the camera dives into
       data.ts                  story data and indicative figures
       scenes/act1–3.tsx        scene definitions
+    medical-coding/            Module 03 (same shape: World, Stage, data, scenes/)
     placeholder.tsx            cover-only module for domains without a storyboard yet
 ```
 
@@ -233,8 +269,9 @@ switch to an authenticator app (TOTP) later; the endpoints are already in place.
 
 ### Adding a domain
 
-1. Create `src/modules/<domain>/` exporting a `ModuleDef` (copy the PV folder's shape: a `World`, a
-   `Stage` with a `Camera`, scenes with `cast(beat)` returning the camera shot and people).
+1. Create `src/modules/<domain>/` exporting a `ModuleDef` (copy the PV or Medical Coding folder's
+   shape: a `World`, a `Stage` that renders `WorldStage` with its people, scenes with `cast(beat)`
+   returning the camera shot and people). Build cards and props from `components/story.tsx`.
 2. Import it in [src/modules/registry.ts](src/modules/registry.ts) and replace the placeholder entry.
    The hub, URL, scene index, progress bar and keyboard pick it up automatically.
 
@@ -261,7 +298,7 @@ export const consultation: SceneDef<Cast> = {
 ### The beat clock
 
 Every beat resets a shared clock. Anything time-based reads "seconds since this beat started":
-`useAt(2.3)`, `useTyped(text, start, cps)`, `useCountUp(to, start, duration)`, `useCue(times)`.
+`useAt(2.3)`, `useReveal(text, start)`, `useCountUp(to, start, duration)`, `useCue(times)`.
 Components that use the same schedule stay in sync without talking to each other.
 
 ### Writing rules
@@ -278,7 +315,22 @@ Components that use the same schedule stay in sync without talking to each other
 - Don't use Framer's `layout` prop inside the scaled canvas: it mis-measures. Animate explicit
   `x` / `y` instead.
 
+### Keeping motion smooth
+
+- While the camera moves, the world is one GPU layer (`.cam-moving`) and idle animations
+  (breathing, floating, blinking lights) pause; below zoom 0.45 (`.cam-far`) they stay paused,
+  because nobody can see them. A new looping animation in the world should join those lists in
+  [global.css](src/styles/global.css).
+- Don't put `will-change` on the world permanently: every idle animation would then repaint the
+  whole layer.
+- Things inside the world use `--shadow-world` (a small blur), not `--shadow`: the world is
+  repainted at each new zoom level.
+- Don't animate `filter` (blur) on text, and don't give hundreds of elements their own CSS
+  animation: group them (Scene 9 lights one group of windows per tower).
+- Let overlay content land as the camera settles, not mid-move. Overlay pans take the camera
+  shot's own start and duration, so both arrive together.
+
 ---
 
 All people, clinics, companies, IDs, fares and timestamps are illustrative. Company and product
-names (Deloitte, Oracle Argus Safety, Veeva Vault Safety, …) appear only as text, with no logos.
+names (Deloitte, Oracle Argus Safety, Veeva Vault Safety, DMart, …) appear only as text, with no logos.
